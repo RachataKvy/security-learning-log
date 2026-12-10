@@ -1,19 +1,33 @@
 # Day NN: <topic>
 
-**Date:** YYYY-MM-DD | **Skill area:** <red / blue / forensics / cloud / ...> | **Tools:** <tools> | **Time:** ~NN min
+| Date | Skill area | Tools |
+|---|---|---|
+| YYYY-MM-DD | <web, red team, blue team, forensics, cloud...> | <tools> |
 
-## What it was about
+## What it covered
 
-Two or three sentences, in my own words, on the concept (not the steps).
+One or two sentences, in my own words, on the concept.
 
-## What I learned
+## <Diagram heading named after what it shows>
 
-- One concept per bullet.
+```mermaid
+flowchart LR
+    A[Start] --> B[Concept step] --> C[Result]
+```
+
+## <Table or list of what I learned>
+
+| Thing | What it means |
+|---|---|
+| | |
 
 ## Where it fits
 
-- HTB CJCA: <module, if related>
-- ISC2 CC: <domain, if related>
-- Home lab: <something I could try at home, if any>
+| Track | Link |
+|---|---|
+| HTB CJCA | <module, if related> |
+| ISC2 CC | <domain, if related> |
 
-<!-- Rules: no flags, no answers, no commands that solve the room, no step-by-step. -->
+[Back to the day list](README.md)
+
+<!-- Rules: no flags, no answers, no commands that solve the room, no step-by-step. Run the humanizer pass before committing. -->
