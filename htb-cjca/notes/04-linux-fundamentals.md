@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 10 of 30 sections | Foundations | 2026-12-10 |
+| In progress, 11 of 30 sections | Foundations | 2026-12-10 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, and finding files.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, and file descriptors with redirection and pipes.
 
 ## Key concepts (my words)
 
@@ -68,6 +68,50 @@ alice:x:1001:1001:Alice:/home/alice:/bin/bash
 | `-newermt 2024-01-01` | Changed after a date |
 | `-size +1M` | Bigger than a size (`-` for smaller) |
 | `2>/dev/null` | Hides the "Permission denied" noise (a shell redirect, not a `find` option) |
+
+### Three streams and where they go
+
+Every command has three data streams, and each has a number, its file descriptor:
+
+| Number | Stream | Carries | Goes to by default |
+|---|---|---|---|
+| 0 | stdin | Input | Comes from the keyboard |
+| 1 | stdout | Normal output | The screen |
+| 2 | stderr | Output about errors | The screen |
+
+```mermaid
+flowchart LR
+    IN["Keyboard, or a file"] -- "0 stdin" --> C["Command"]
+    C -- "1 stdout" --> OUT["Screen, or a file"]
+    C -- "2 stderr" --> ERR["Screen, a file, or /dev/null"]
+```
+
+Redirection points a stream somewhere else:
+
+| Syntax | Does |
+|---|---|
+| `< file` | Feed a file in as stdin |
+| `> file` | Send stdout to a file, replacing what was there |
+| `>> file` | Send stdout to a file, adding to the end |
+| `2> file` | Send stderr to a file |
+| `2>/dev/null` | Throw the errors away |
+| `> out.txt 2> err.txt` | Results and errors into separate files |
+
+### Pipes, grep and counting
+
+A pipe `|` hands one command's stdout to the next command as its stdin. Two tools I now chain all the time:
+
+| Tool | Does | Example |
+|---|---|---|
+| `grep` | Keeps only lines that match a pattern; `^` means "starts with" | `grep "^root" /etc/passwd` |
+| `wc -l` | Counts lines | `ls /etc \| wc -l` counts the entries in `/etc` |
+
+```mermaid
+flowchart LR
+    A["command<br/>(prints a list)"] -- "pipe" --> B["grep<br/>(keeps matching lines)"] -- "pipe" --> C["wc -l<br/>(counts them)"] --> N["one number"]
+```
+
+The lesson I'll remember: before counting a command's output, look at what it prints. Many tools add header lines or list items in states I don't want, and a raw line count includes them. Filter with `grep` first, then count.
 
 ### vim
 
