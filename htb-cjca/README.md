@@ -6,12 +6,29 @@ The Hack The Box Academy job-role path (20 modules), followed by HTB's practical
 
 ## Progress (updated 2026-12-10)
 
-| # | Module | Status | Notes |
-|---|---|---|---|
-| 1 | Introduction to Information Security | ✅ done | |
-| 2 | Network Foundations | ✅ done | |
-| 3 | Introduction to Networking | ✅ done | |
-| 4 | Linux Fundamentals | 🟡 in progress | |
-| 5–20 | | | |
+| # | Module | Area | Status | Notes |
+|---|---|---|---|---|
+| 1 | Introduction to Information Security | Foundations | ✅ done | |
+| 2 | Network Foundations | Foundations | ✅ done | |
+| 3 | Introduction to Networking | Foundations | ✅ done | |
+| 4 | Linux Fundamentals | Foundations | 🟡 in progress | |
+| 5 | Introduction to Bash Scripting | Foundations |  | |
+| 6 | Windows Fundamentals | Foundations |  | |
+| 7 | Introduction to Windows Command Line | Foundations |  | |
+| 8 | Web Requests | Foundations |  | |
+| 9 | Introduction to Web Applications | Foundations |  | |
+| 10 | Introduction to Penetration Testing | Offensive |  | |
+| 11 | Pentest in a Nutshell | Offensive |  | |
+| 12 | Network Enumeration with Nmap | Offensive |  | |
+| 13 | Footprinting | Offensive |  | |
+| 14 | Hacking WordPress | Offensive |  | |
+| 15 | Using the Metasploit Framework | Offensive |  | |
+| 16 | Intro to Network Traffic Analysis | Defensive |  | |
+| 17 | Incident Handling Process | Defensive |  | |
+| 18 | Windows Event Logs & Finding Evil | Defensive |  | |
+| 19 | Security Monitoring & SIEM Fundamentals | Defensive |  | |
+| 20 | Introduction to Threat Hunting & Hunting With Elastic | Defensive |  | |
+
+The area column is my own grouping: foundations (1–9), offence (10–15), defence (16–20).
 
 Module notes go in [`notes/`](notes/), in the format of [`_template.md`](_template.md).
