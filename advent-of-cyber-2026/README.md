@@ -6,12 +6,12 @@ One room a day through December. I also finished all 24 days of the 2025 edition
 
 | Day | Topic | Skill area | Notes |
 |---|---|---|---|
-| 1 | | | ✅ done, notes coming |
-| 2 | | | ✅ done, notes coming |
-| 3 | | | ✅ done, notes coming |
-| 4 | | | ✅ done, notes coming |
-| 5 | | | ✅ done, notes coming |
-| 6 | | | ✅ done, notes coming |
+| 1 | User accounts, groups and Windows event logs | Windows and logging | ✅ [notes](day-01.md) |
+| 2 | Better passwords and password managers | Authentication | ✅ [notes](day-02.md) |
+| 3 | Spotting phishing emails | Social engineering | ✅ [notes](day-03.md) |
+| 4 | Linux command line basics | Linux | ✅ [notes](day-04.md) |
+| 5 | OSINT: robots.txt and file metadata | Reconnaissance | ✅ [notes](day-05.md) |
+| 6 | How LLMs generate text, and AI in security | AI for security | ✅ [notes](day-06.md) |
 | 7 | Web fundamentals (HTML, CSS, JS, HTTP) | Web basics | ✅ [notes](day-07.md) |
 | 8 | Directory brute-forcing with Gobuster | Web recon | ✅ [notes](day-08.md) |
 | 9 | IDOR (Insecure Direct Object Reference) | Web access control | ✅ [notes](day-09.md) |
