@@ -1,0 +1,20 @@
+# TryHackMe Advent of Cyber 2026
+
+One room a day through December. I also finished all 24 days of the 2025 edition.
+
+> These pages cover the **concepts** each day taught, in my own words. Advent of Cyber 2026 is still running, so there are no flags, answers or step-by-step walkthroughs here.
+
+| Day | Topic | Skill area | Notes |
+|---|---|---|---|
+| 1 | | | ✅ done, notes coming |
+| 2 | | | ✅ done, notes coming |
+| 3 | | | ✅ done, notes coming |
+| 4 | | | ✅ done, notes coming |
+| 5 | | | ✅ done, notes coming |
+| 6 | | | ✅ done, notes coming |
+| 7 | | | ✅ done, notes coming |
+| 8 | | | ✅ done, notes coming |
+| 9 | | | ✅ done, notes coming |
+| 10–24 | | | |
+
+Page format: [`_template.md`](_template.md)
