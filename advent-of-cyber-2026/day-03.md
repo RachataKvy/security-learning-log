@@ -2,7 +2,7 @@
 
 | Date | Skill area | Tools |
 |---|---|---|
-| Done by 2026-12-10 | Social engineering awareness | Email client |
+| 2026-12-04 | Social engineering awareness | Email client |
 
 ## What it covered
 

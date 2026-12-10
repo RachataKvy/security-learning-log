@@ -2,7 +2,7 @@
 
 | Date | Skill area | Tools |
 |---|---|---|
-| Done by 2026-12-10 | Linux | Terminal |
+| 2026-12-05 | Linux | Terminal |
 
 ## What it covered
 

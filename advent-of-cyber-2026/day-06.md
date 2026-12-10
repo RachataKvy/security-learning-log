@@ -2,7 +2,7 @@
 
 | Date | Skill area | Tools |
 |---|---|---|
-| Done by 2026-12-10 | AI for security | LLM chat assistant |
+| 2026-12-07 | AI for security | LLM chat assistant |
 
 ## What it covered
 

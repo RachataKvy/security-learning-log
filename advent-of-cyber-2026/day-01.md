@@ -2,7 +2,7 @@
 
 | Date | Skill area | Tools |
 |---|---|---|
-| Done by 2026-12-10 | Windows administration and logging | Local Users and Groups, Event Viewer |
+| 2026-12-02 | Windows administration and logging | Local Users and Groups, Event Viewer |
 
 ## What it covered
 

@@ -2,7 +2,7 @@
 
 | Date | Skill area | Tools |
 |---|---|---|
-| Done by 2026-12-10 | Reconnaissance (OSINT) | Browser, ExifTool |
+| 2026-12-06 | Reconnaissance (OSINT) | Browser, ExifTool |
 
 ## What it covered
 

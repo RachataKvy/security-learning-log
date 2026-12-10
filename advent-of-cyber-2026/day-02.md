@@ -2,7 +2,7 @@
 
 | Date | Skill area | Tools |
 |---|---|---|
-| Done by 2026-12-10 | Authentication | Password manager |
+| 2026-12-03 | Authentication | Password manager |
 
 ## What it covered
 
