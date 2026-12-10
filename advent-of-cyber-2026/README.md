@@ -12,9 +12,9 @@ One room a day through December. I also finished all 24 days of the 2025 edition
 | 4 | | | ✅ done, notes coming |
 | 5 | | | ✅ done, notes coming |
 | 6 | | | ✅ done, notes coming |
-| 7 | | | ✅ done, notes coming |
-| 8 | | | ✅ done, notes coming |
-| 9 | | | ✅ done, notes coming |
+| 7 | Web fundamentals (HTML, CSS, JS, HTTP) | Web basics | ✅ [notes](day-07.md) |
+| 8 | Directory brute-forcing with Gobuster | Web recon | ✅ [notes](day-08.md) |
+| 9 | IDOR (Insecure Direct Object Reference) | Web access control | ✅ [notes](day-09.md) |
 | 10–24 | | | |
 
 Page format: [`_template.md`](_template.md)
