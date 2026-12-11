@@ -15,6 +15,7 @@ One room a day through December. I also finished all 24 days of the 2025 edition
 | 7 | Web fundamentals (HTML, CSS, JS, HTTP) | Web basics | ✅ [notes](day-07.md) |
 | 8 | Directory brute-forcing with Gobuster | Web recon | ✅ [notes](day-08.md) |
 | 9 | IDOR (Insecure Direct Object Reference) | Web access control | ✅ [notes](day-09.md) |
-| 10 to 24 | | | |
+| 10 | SQL injection and parameterised queries | Web injection | ✅ [notes](day-10.md) |
+| 11 to 24 | | | |
 
 Page format: [`_template.md`](_template.md)
