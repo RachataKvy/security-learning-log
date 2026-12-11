@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 18 of 30 sections | Foundations | 2026-12-11 |
+| In progress, 19 of 30 sections | Foundations | 2026-12-11 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, and scheduling tasks.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, and network services.
 
 ## Key concepts (my words)
 
@@ -263,6 +263,23 @@ minute  hour  day-of-month  month  day-of-week   command
 | "10 minutes after boot" | Yes | Only `@reboot` |
 
 From the security side, scheduled jobs that run as root are worth checking on any box: if one runs a script that a normal user can edit, that user can get root.
+
+### Network services
+
+| Service | Port | What it does | Config I now know |
+|---|---|---|---|
+| SSH | 22 | Encrypted remote login | `/etc/ssh/sshd_config`; keys in `~/.ssh/authorized_keys` |
+| NFS | 2049 | Shares a folder that clients mount like a local disk | `/etc/exports` (`ro`/`rw`, `root_squash`) |
+| Apache | 80 / 443 | Web server | `/var/www/html`, `/etc/apache2/ports.conf` |
+| `python3 -m http.server` | 8000 by default | One-command web server for the current folder | `--directory`, `--bind` |
+| OpenVPN | 1194 | Encrypted tunnel into another network (`tun0`) | `.ovpn` client files, `/etc/openvpn/` |
+
+Things that stuck with me:
+
+- SSH with a key: `ssh-keygen`, put the `.pub` into the server's `authorized_keys`, and the private key must be `600` or SSH refuses to use it.
+- NFS option `no_root_squash` lets a client's root stay root on the share, which is why it's a classic misconfiguration to look for. `showmount -e <host>` lists what a server shares.
+- `curl -I` on a web server often shows its software and version in the `Server:` header, free information for anyone scanning it.
+- `ssh` reads standard input, so in a script it can swallow the lines meant for later commands; `ssh -n` stops that.
 
 ### vim
 
