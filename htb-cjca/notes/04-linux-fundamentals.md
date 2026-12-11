@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 21 of 30 sections | Foundations | 2026-12-11 |
+| In progress, 22 of 30 sections | Foundations | 2026-12-11 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, and backups with rsync.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, and file systems, mounting and swap.
 
 ## Key concepts (my words)
 
@@ -320,6 +320,21 @@ All three are for testing and moving files around in a lab, not for running a re
 To automate it: an SSH key (`ssh-keygen`, then `ssh-copy-id` once) so no password is needed, a small script that runs rsync and logs the result, and a cron line such as `0 * * * * /path/to/backup.sh`.
 
 What I learned by testing it: by default rsync treats a file as unchanged if its size and modification time match, so an edit that keeps both the same can be skipped. A backup is only proven by restoring from it.
+
+### File systems, mounting and swap
+
+| File system | In one line |
+|---|---|
+| ext2 / ext3 / ext4 | The Linux family; ext3 added a journal for crash recovery, ext4 is today's usual default |
+| Btrfs | Snapshots and checksums on data |
+| XFS | Big files and disks; grows but can't shrink |
+| NTFS | Windows' file system, readable and writable from Linux |
+
+Every file has an **inode** holding its owner, permissions, size and where its data is; the name lives in the folder. A **hard link** is a second name for the same inode, so the data survives if the first name is deleted. A **symbolic link** only stores a path, so it breaks when the target goes away. I checked both with `ls -li`.
+
+Partitions get a file system with `mkfs`, are attached to a folder with `mount`, and listed with `df -hT`, `findmnt` or `lsblk`. `/etc/fstab` mounts them at boot (best by `UUID=`), and `mount -a` tests a new line before a reboot does. `umount` refuses with "target is busy" while anything, even my own shell, is inside the folder.
+
+**Swap** is disk space used when RAM runs out: `mkswap` then `swapon` for a partition or a `600`-permission file. Hibernation needs swap at least as large as RAM.
 
 ### vim
 
