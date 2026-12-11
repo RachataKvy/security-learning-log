@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 20 of 30 sections | Foundations | 2026-12-11 |
+| In progress, 21 of 30 sections | Foundations | 2026-12-11 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, and working with web services.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, and backups with rsync.
 
 ## Key concepts (my words)
 
@@ -301,6 +301,25 @@ Three ways to serve the current folder over HTTP without installing a full web s
 | `http-server -p 8080` (after `npm install -g http-server`) | Node.js; listens on every interface by default |
 
 All three are for testing and moving files around in a lab, not for running a real website.
+
+### Backups with rsync
+
+`rsync -av SOURCE user@backup-server:/path/` copies a folder to another machine over SSH, and later runs send only what changed. Swap source and destination to restore.
+
+| Option | Does |
+|---|---|
+| `-a` | Keeps permissions, owners, timestamps (archive mode) |
+| `-z` | Compresses during the transfer |
+| `--delete` | Removes files from the backup that are gone from the source |
+| `--backup --backup-dir=DIR` | Moves replaced or deleted files into `DIR` instead of losing them |
+| `-n` | Dry run: shows what would happen |
+| `-c` | Compares by checksum instead of size and time |
+
+`rsync -av folder dest/` copies the folder itself; `rsync -av folder/ dest/` copies only what's inside it.
+
+To automate it: an SSH key (`ssh-keygen`, then `ssh-copy-id` once) so no password is needed, a small script that runs rsync and logs the result, and a cron line such as `0 * * * * /path/to/backup.sh`.
+
+What I learned by testing it: by default rsync treats a file as unchanged if its size and modification time match, so an edit that keeps both the same can be skipped. A backup is only proven by restoring from it.
 
 ### vim
 
