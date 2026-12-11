@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 19 of 30 sections | Foundations | 2026-12-11 |
+| In progress, 20 of 30 sections | Foundations | 2026-12-11 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, and network services.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, and working with web services.
 
 ## Key concepts (my words)
 
@@ -280,6 +280,27 @@ Things that stuck with me:
 - NFS option `no_root_squash` lets a client's root stay root on the share, which is why it's a classic misconfiguration to look for. `showmount -e <host>` lists what a server shares.
 - `curl -I` on a web server often shows its software and version in the `Server:` header, free information for anyone scanning it.
 - `ssh` reads standard input, so in a script it can swallow the lines meant for later commands; `ssh -n` stops that.
+
+### curl vs wget, and one-line web servers
+
+| | `curl` | `wget` |
+|---|---|---|
+| By default | Prints the response on screen | Saves it to a file |
+| Headers only | `-I` | `-S --spider` |
+| Whole request and reply | `-v` | `-d` |
+| Strength | Testing web apps and APIs (any method, custom headers) | Downloading, resuming (`-c`), whole sites (`-r`) |
+
+`curl -s -o /dev/null -w "%{http_code}\n" URL` prints just the status code, a handy one-line health check.
+
+Three ways to serve the current folder over HTTP without installing a full web server:
+
+| Command | Note |
+|---|---|
+| `python3 -m http.server 8000` | Built into Python |
+| `php -S 127.0.0.1:8080` | Also runs `.php` files; listens only where you tell it |
+| `http-server -p 8080` (after `npm install -g http-server`) | Node.js; listens on every interface by default |
+
+All three are for testing and moving files around in a lab, not for running a real website.
 
 ### vim
 
