@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 13 of 30 sections | Foundations | 2026-12-11 |
+| In progress, 14 of 30 sections | Foundations | 2026-12-11 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, and regular expressions.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, and file permissions.
 
 ## Key concepts (my words)
 
@@ -168,6 +168,35 @@ $ grep -v "^#" /etc/ssh/sshd_config | grep -v "^$"
 ```
 
 Things that caught me out: `grep -v "#"` still keeps blank lines, and `grep "Key"` also matches `HostKey`, while `grep -w "Key"` only matches `Key` as a word on its own.
+
+### File permissions
+
+`ls -l` shows who may do what, in three groups of three letters: owner, group, everyone else.
+
+```text
+-rwxr-xr--  1  alice  staff  8  Dec 11 13:17  run.sh
+ owner rwx | group r-x | others r--
+```
+
+| Letter | Number | On a file | On a folder |
+|---|---|---|---|
+| `r` | 4 | Read it | List the names inside |
+| `w` | 2 | Change it | Create, delete and rename inside |
+| `x` | 1 | Run it | Enter it with `cd` and reach the files |
+
+`chmod` changes them with letters (`chmod a+r run.sh`, `chmod u-x run.sh`) or numbers, adding up 4, 2 and 1 for each group: `chmod 754 run.sh` = `rwx r-x r--`. `chown alice:staff run.sh` changes the owner and group.
+
+Three special bits sit in front of the normal ones:
+
+| Bit | Number | Looks like | Effect |
+|---|---|---|---|
+| SUID | 4 | `-rwsr-xr-x` | The program runs with its **owner's** rights (`passwd` runs as root so it can update the password file) |
+| SGID | 2 | `-rwxr-sr-x` | Runs with the file's group rights; on a folder, new files take the folder's group |
+| Sticky | 1 | `drwxrwxrwt` | In a shared folder like `/tmp`, only a file's owner can delete it |
+
+A capital `S` or `T` means the bit is set but the `x` under it isn't.
+
+From the security side, SUID programs owned by root matter most. If one of them can be made to start a shell or write files, any user can become root, so `find / -perm -4000 -type f 2>/dev/null` is one of the first checks for privilege escalation.
 
 ### vim
 
