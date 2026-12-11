@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 14 of 30 sections | Foundations | 2026-12-11 |
+| In progress, 17 of 30 sections | Foundations | 2026-12-11 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, and file permissions.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, and services and processes.
 
 ## Key concepts (my words)
 
@@ -197,6 +197,49 @@ Three special bits sit in front of the normal ones:
 A capital `S` or `T` means the bit is set but the `x` under it isn't.
 
 From the security side, SUID programs owned by root matter most. If one of them can be made to start a shell or write files, any user can become root, so `find / -perm -4000 -type f 2>/dev/null` is one of the first checks for privilege escalation.
+
+### Users and `/etc/shadow`
+
+`sudo` runs one command as root and asks for **your** password (you must be allowed in the sudoers list). `su` switches to another user's whole shell and asks for **their** password. Accounts are managed with `useradd -m -s /bin/bash`, `passwd`, `usermod -aG <group>` (the `-a` matters: without it the user loses every other group), `userdel -r`, `addgroup` and `delgroup`.
+
+Password hashes live in `/etc/shadow`, which only root can read, unlike `/etc/passwd`. The second field is the hash, and its prefix names the algorithm:
+
+| Prefix | Algorithm |
+|---|---|
+| `$y$` | yescrypt, today's Debian and Ubuntu default |
+| `$6$` | SHA-512 crypt |
+| `$1$` | MD5 crypt, old and weak |
+| `*` or `!` | No password login; `!` in front of a hash = locked account |
+
+### Packages
+
+| Tool | What it does |
+|---|---|
+| `dpkg` | Installs one `.deb` file, but doesn't fetch what it depends on |
+| `apt` | Downloads from signed repositories and resolves dependencies, then hands the files to `dpkg` |
+| `snap`, `pip`, `gem` | App bundles, Python packages, Ruby packages |
+| `git clone` | Copies a project (often a tool or wordlist) from a repository |
+
+Seeing `dpkg -i` stop with "dependency problems" and `apt install -f` fix it showed me the difference between the two levels better than any definition.
+
+### Services, processes and jobs
+
+A service (daemon) is a program that runs in the background, managed by `systemd`, which is always process 1.
+
+| Want to | Command |
+|---|---|
+| Start, stop, restart | `systemctl start\|stop\|restart ssh` |
+| See status and recent logs | `systemctl status ssh`, `journalctl -u ssh` |
+| Start at boot or not | `systemctl enable\|disable ssh` (add `--now` to also start or stop it now) |
+| Find processes | `ps aux \| grep ssh`; `ps -o pid,ppid,cmd` shows each process's parent |
+
+`kill` sends a signal: 15 (SIGTERM, the default) asks a program to finish and clean up; 9 (SIGKILL) ends it at once and can't be ignored. `Ctrl+C` sends 2 (SIGINT), `Ctrl+Z` pauses a job, `bg` and `fg` move it between background and foreground, and `cmd &` starts it in the background.
+
+| Separator | Next command runs |
+|---|---|
+| `;` | Always |
+| `&&` | Only if the last one succeeded |
+| `\|\|` | Only if the last one failed |
 
 ### vim
 
