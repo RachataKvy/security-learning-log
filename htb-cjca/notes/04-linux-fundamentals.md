@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 12 of 30 sections | Foundations | 2026-12-11 |
+| In progress, 13 of 30 sections | Foundations | 2026-12-11 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, and filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, and regular expressions.
 
 ## Key concepts (my words)
 
@@ -146,6 +146,28 @@ alice,/bin/bash
 ```
 
 Two things I picked up: filter with `grep` before `cut`, while the whole line is still there to match against; and `sed` matches text rather than whole words, so replacing `bin` also changes `sbin`.
+
+### Regular expressions
+
+A regular expression describes text with a pattern instead of spelling it out. `grep -E` uses the extended form, where `|`, `()`, `{}` and `+` work without backslashes.
+
+| Pattern | Means | Example |
+|---|---|---|
+| `^` / `$` | Start / end of the line | `grep -E "^#"` finds comment lines |
+| `[0-9]`, `[a-z]` | Any one character from a set | `[0-9]{1,3}` = one to three digits |
+| `{n,m}` | Repeat the thing before n to m times | `a{2}` = `aa` |
+| `(...)` | Group part of a pattern | `(ab)+` = `ab`, `abab`... |
+| `a\|b` | OR: either one | `grep -E "(root\|admin)"` |
+| `a.*b` | AND, in order: `a`, then anything, then `b` | `grep -E "^Password.*yes"` |
+| `\b` | Word boundary | `\bPermit` = a word that starts with Permit |
+
+A config file is the natural place to practise this. To see only the settings that are switched on, drop comment lines and empty lines:
+
+```text
+$ grep -v "^#" /etc/ssh/sshd_config | grep -v "^$"
+```
+
+Things that caught me out: `grep -v "#"` still keeps blank lines, and `grep "Key"` also matches `HostKey`, while `grep -w "Key"` only matches `Key` as a word on its own.
 
 ### vim
 
