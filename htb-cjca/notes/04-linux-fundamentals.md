@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 17 of 30 sections | Foundations | 2026-12-11 |
+| In progress, 18 of 30 sections | Foundations | 2026-12-11 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, and services and processes.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, and scheduling tasks.
 
 ## Key concepts (my words)
 
@@ -240,6 +240,29 @@ A service (daemon) is a program that runs in the background, managed by `systemd
 | `;` | Always |
 | `&&` | Only if the last one succeeded |
 | `\|\|` | Only if the last one failed |
+
+### Scheduling tasks
+
+Two ways to run something on a schedule:
+
+**systemd timers** need two files with the same name: `name.timer` says when (`OnBootSec=3min`, `OnUnitActiveSec=1h`, or a clock time with `OnCalendar=`), and `name.service` says what (`ExecStart=/path/to/script.sh`). Then `systemctl daemon-reload` and `systemctl enable --now name.timer`. `systemctl list-timers` shows when each one runs next, and every run is logged in `journalctl -u name`.
+
+**cron** is one line per job, five time fields and a command, edited with `crontab -e`:
+
+```text
+minute  hour  day-of-month  month  day-of-week   command
+0       */6   *             *      *             /opt/update.sh     → every 6 hours
+0       0     *             *      0             /opt/backup.sh     → midnight every Sunday
+```
+
+| | systemd timer | cron |
+|---|---|---|
+| Setup | Two files and a reload | One line |
+| Logs | Automatic, in the journal | Only that it ran, unless you redirect output |
+| Missed while powered off | Can catch up (`Persistent=true`) | Skipped |
+| "10 minutes after boot" | Yes | Only `@reboot` |
+
+From the security side, scheduled jobs that run as root are worth checking on any box: if one runs a script that a normal user can edit, that user can get root.
 
 ### vim
 
