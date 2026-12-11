@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 11 of 30 sections | Foundations | 2026-12-10 |
+| In progress, 12 of 30 sections | Foundations | 2026-12-11 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, and file descriptors with redirection and pipes.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, and filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends.
 
 ## Key concepts (my words)
 
@@ -112,6 +112,40 @@ flowchart LR
 ```
 
 The lesson I'll remember: before counting a command's output, look at what it prints. Many tools add header lines or list items in states I don't want, and a raw line count includes them. Filter with `grep` first, then count.
+
+### Filtering text
+
+Each of these tools does one small job, and pipes chain them into something useful.
+
+| Tool | Job | Example |
+|---|---|---|
+| `more`, `less` | Page through long output (`less` can scroll back and search with `/`) | `less /etc/passwd` |
+| `head`, `tail` | First or last lines (10 by default) | `tail -n 5 /var/log/syslog` |
+| `sort` | Sort lines (`-n` numeric, `-r` reverse) | `sort names.txt` |
+| `grep` | Keep matching lines; `-v` keeps the lines that don't match | `grep -v nologin /etc/passwd` |
+| `cut` | Pick fields, given a separator | `cut -d":" -f1 /etc/passwd` |
+| `tr` | Swap one character for another | `tr ":" ","` |
+| `column -t` | Line output up as a table | `... \| column -t` |
+| `awk` | Work with fields; `$NF` is the last one | `awk -F":" '{print $1, $NF}' /etc/passwd` |
+| `sed` | Find and replace in a stream | `sed 's/old/new/g'` |
+| `wc` | Count lines (`-l`), words (`-w`) or bytes (`-c`) | `... \| wc -l` |
+
+Using the `alice` line from above, a typical chain:
+
+```mermaid
+flowchart LR
+    F["/etc/passwd"] --> G["grep -v nologin<br/>drop service accounts"]
+    G --> C["cut -d':' -f1,7<br/>keep name and shell"]
+    C --> T["tr ':' ','"]
+    T --> O["alice,/bin/bash"]
+```
+
+```text
+$ grep -v nologin /etc/passwd | cut -d":" -f1,7 | tr ":" ","
+alice,/bin/bash
+```
+
+Two things I picked up: filter with `grep` before `cut`, while the whole line is still there to match against; and `sed` matches text rather than whole words, so replacing `bin` also changes `sbin`.
 
 ### vim
 
