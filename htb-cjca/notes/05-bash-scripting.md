@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 3 of 10 sections | Foundations | 2026-12-12 |
+| In progress, 4 of 10 sections | Foundations | 2026-12-12 |
 
 ## Sections
 
-What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays.
+What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators.
 
 ## Key concepts (my words)
 
@@ -134,6 +134,28 @@ servers[2] = mail1
 ```
 
 `web1 web2` sits in one pair of quotes, so it's a single element. Other forms worth knowing: `${#arr[@]}` for the count, `arr+=(x)` to append, and `$arr` with no index, which gives only element 0.
+
+### Comparison operators (section 4)
+
+`[ ]` and `[[ ]]` are tests that return true or false for `if`. Which operator to use depends on what you compare:
+
+| Comparing | Operators |
+|---|---|
+| Numbers | `-eq` `-ne` `-gt` `-lt` `-ge` `-le` |
+| Text | `==` `!=`, `-z` (empty), `-n` (not empty) |
+| Text against a pattern or regex | `[[ $x == *part* ]]`, `[[ $x =~ ^v[0-9]+$ ]]` |
+| Files | `-e` exists, `-f` file, `-d` directory, `-L` link, `-s` not empty, `-r` `-w` `-x` permissions |
+| Combining | `&&` `\|\|` `!` |
+
+I ran each one in a Debian container. Three results surprised me:
+
+| Test | Result | Why |
+|---|---|---|
+| `[[ "10" < "9" ]]` | true | `<` compares text, and `1` sorts before `9`. For numbers, `[ 10 -lt 9 ]` is false |
+| `[ "inlane.example" == *example* ]` | false | Pattern matching only works in `[[ ]]`. Single brackets compared the literal text `*example*` |
+| `[ "b" > "a" ]` | "true", plus a new empty file called `a` | In single brackets `>` is output redirection. What's left, `[ "b" ]`, is true because the string isn't empty |
+
+The exercise asks for the last 20 characters of a long variable, and the usual tool for that, `echo $var | tail -c 20`, shows only 19. `echo` adds a newline at the end and `tail -c` counts it as one of the 20 bytes. `echo -n $var | tail -c 20` or `${var: -20}` gives the real last 20. The space in `${var: -20}` matters, because `${var:-20}` means "use 20 if var is empty".
 
 ## How it connects
 
