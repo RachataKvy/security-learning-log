@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 24 of 30 sections | Foundations | 2026-12-12 |
+| In progress, 25 of 30 sections | Foundations | 2026-12-12 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, file systems, mounting and swap, containers with Docker and LXC, and network configuration and hardening with SELinux, AppArmor and TCP Wrappers.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, file systems, mounting and swap, containers with Docker and LXC, network configuration and hardening with SELinux, AppArmor and TCP Wrappers, and remote desktop protocols (X11, XDMCP, VNC, RDP).
 
 ## Key concepts (my words)
 
@@ -398,6 +398,40 @@ For troubleshooting I worked down the stack: `ip addr` and `ip route` (do I have
 TCP Wrappers check `hosts.allow` first, then `hosts.deny`, and allow anything that matches neither. They only work for programs built with `libwrap`. On Debian 13, `ldd` showed `vsftpd` and `inetd` use it and `sshd` doesn't (OpenSSH removed support in version 6.7), so an `sshd:` rule does nothing on a current system.
 
 The section ends with ten optional SELinux, AppArmor and TCP Wrappers exercises. I've written myself a step-by-step plan to do them on lab VMs.
+
+### Remote desktop: X11, XDMCP, VNC and RDP
+
+| Protocol | Port | Encrypted by itself? | Where it's used |
+|---|---|---|---|
+| RDP | TCP 3389 | Yes | Windows; `xrdp` serves it from Linux, `xfreerdp` and Remmina are Linux clients |
+| VNC (RFB protocol) | TCP 5900 + display number | No | Cross-platform; TigerVNC, TightVNC, RealVNC, UltraVNC |
+| X11 | TCP 6000 + display number | No | Linux and Unix graphical programs |
+| XDMCP | UDP 177 | No | Old way to get a whole graphical login from a Unix server |
+
+The **X server** is the part that owns the screen, keyboard and mouse, so it runs on the machine you sit at, and remote programs are its clients. Display `:1` means port 6001 and VNC display `:1` means port 5901.
+
+In my lab I started an X server listening on TCP and checked it from a second container. With access control on, the client was refused. After `xhost +` on the server, the client could list every window and take a full screenshot with `xwd`, without any password. `xhost -` locked it again. My first try failed in an instructive way: an X server resets its access list when its last client disconnects, and `xhost` itself was the only client, so the setting vanished straight away.
+
+The safe pattern for both X11 and VNC is to keep the port off the network and go through SSH:
+
+| Goal | Command |
+|---|---|
+| Show a remote program's window on my screen | `X11Forwarding yes` in `sshd_config`, then `ssh -X user@host program` |
+| Reach a VNC desktop that only listens on the server's localhost | `ssh -L 5901:127.0.0.1:5901 -N -f -l user host`, then point the viewer at `localhost:5901` |
+
+```mermaid
+sequenceDiagram
+    participant V as VNC viewer (my machine)
+    participant C as ssh client (my machine, :5901)
+    participant S as sshd (server, :22)
+    participant X as VNC server (server, 127.0.0.1:5901)
+    V->>C: connect localhost:5901
+    C->>S: inside the encrypted SSH connection
+    S->>X: delivered to 127.0.0.1:5901
+    X-->>V: screen updates come back the same way
+```
+
+With TigerVNC started as `vncserver :1 -localhost yes`, nmap from the client saw 5901 as closed. Through the tunnel, the same scan against the client's own localhost found `VNC (protocol 3.8)`, and the server's first bytes were `RFB 003.008`. Through SSH forwarding, a program started on the server reported a `DISPLAY` of `localhost:10.0` and the client's screen size, and its window showed up on the client. TigerVNC on Debian 13 keeps its files in `~/.config/tigervnc/` instead of `~/.vnc/`. nmap reported `xrdp` on 3389 as "Microsoft Terminal Service", so that scan alone doesn't reveal a Linux host.
 
 ### vim
 
