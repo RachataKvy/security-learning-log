@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 4 of 10 sections | Foundations | 2026-12-12 |
+| In progress, 5 of 10 sections | Foundations | 2026-12-12 |
 
 ## Sections
 
-What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators.
+What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators; arithmetic.
 
 ## Key concepts (my words)
 
@@ -156,6 +156,29 @@ I ran each one in a Debian container. Three results surprised me:
 | `[ "b" > "a" ]` | "true", plus a new empty file called `a` | In single brackets `>` is output redirection. What's left, `[ "b" ]`, is true because the string isn't empty |
 
 The exercise asks for the last 20 characters of a long variable, and the usual tool for that, `echo $var | tail -c 20`, shows only 19. `echo` adds a newline at the end and `tail -c` counts it as one of the 20 bytes. `echo -n $var | tail -c 20` or `${var: -20}` gives the real last 20. The space in `${var: -20}` matters, because `${var:-20}` means "use 20 if var is empty".
+
+### Arithmetic (section 5)
+
+Bash does whole-number arithmetic inside `$(( ))`, which returns a value, and `(( ))`, which just does it. Variables inside don't need a `$`. Outside those brackets `+` is plain text: with `a=10` and `b=4`, `echo $a+$b` prints `10+4`, while `echo $((a+b))` prints `14`.
+
+| Operator | Example | Result |
+|---|---|---|
+| `+` `-` `*` | `$((10 * 4))` | 40 |
+| `/` | `$((10 / 4))` | 2, the decimals are dropped |
+| `%` remainder | `$((10 % 4))` | 2 |
+| `++` `--` | `((c++))` with `c=5` | c becomes 6 |
+| `${#var}` length | `${#htb}` with `htb="HackTheBox"` | 10 |
+
+Things I found by running edge cases in a Debian container:
+
+| Input | Output | Why |
+|---|---|---|
+| `$((08 + 1))` | error, "value too great for base" | A leading zero means octal. `$((10#08 + 1))` forces base 10 and gives 9 |
+| `$((10 / 0))` | error, "division by 0" | |
+| `$((9223372036854775807 + 1))` | -9223372036854775808 | 64-bit integers wrap around with no warning |
+| `echo $((c++))` with `c=5` | prints 5, then c is 6 | `c++` uses the value first, `++c` adds first |
+
+The octal one is the one I expect to hit for real, because times and dates such as `08` and `09` arrive with leading zeros. For decimals, hand the sum to `awk` (`awk 'BEGIN{print 10/4}'` gives 2.5) or `bc`.
 
 ## How it connects
 
