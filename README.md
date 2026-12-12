@@ -7,7 +7,7 @@ What I'm learning and achieving in cybersecurity, written up as I go. I'm a fina
 | Track | Status | Notes |
 |---|---|---|
 | **ISC2 Certified in Cybersecurity (CC)** | ✅ Passed 2026-12-04 | [How I passed + practice app](https://github.com/RachataKvy/isc2-cc-prep), [Credly badge](https://www.credly.com/badges/45c4fe0c-a6ca-41e0-bdb7-e66570cf69ed/public_url) |
-| **HTB CJCA** (Certified Junior Cybersecurity Associate) | 🟡 3 / 20 modules | [htb-cjca/](htb-cjca/) |
+| **HTB CJCA** (Certified Junior Cybersecurity Associate) | 🟡 4 / 20 modules | [htb-cjca/](htb-cjca/) |
 | **TryHackMe Advent of Cyber 2026** | 🟡 Day 11 / 24 | [advent-of-cyber-2026/](advent-of-cyber-2026/) |
 | **Home lab** | 🟢 Running since 2026-09 | [homelab/](homelab/) |
 | **Competitions** | Write-ups after each event ends | [competitions/](competitions/) |

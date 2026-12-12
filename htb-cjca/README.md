@@ -4,14 +4,14 @@ The Hack The Box Academy job-role path (20 modules), followed by HTB's practical
 
 > Notes here are **concepts in my own words**. Hack The Box only allows published solutions for retired content and free Tier 0 modules, so there are no module answers here, and nothing about the exam.
 
-## Progress (updated 2026-12-10)
+## Progress (updated 2026-12-12)
 
 | # | Module | Area | Status | Notes |
 |---|---|---|---|---|
 | 1 | Introduction to Information Security | Foundations | ✅ done | |
 | 2 | Network Foundations | Foundations | ✅ done | |
 | 3 | Introduction to Networking | Foundations | ✅ done | |
-| 4 | Linux Fundamentals | Foundations | 🟡 29 / 30 sections | [notes](notes/04-linux-fundamentals.md) |
+| 4 | Linux Fundamentals | Foundations | ✅ done | [notes](notes/04-linux-fundamentals.md) |
 | 5 | Introduction to Bash Scripting | Foundations |  | |
 | 6 | Windows Fundamentals | Foundations |  | |
 | 7 | Introduction to Windows Command Line | Foundations |  | |

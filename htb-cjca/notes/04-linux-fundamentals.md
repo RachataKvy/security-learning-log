@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 29 of 30 sections | Foundations | 2026-12-12 |
+| Done, all 30 sections | Foundations | 2026-12-12 |
 
-## Sections so far
+## Sections
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, file systems, mounting and swap, containers with Docker and LXC, network configuration and hardening with SELinux, AppArmor and TCP Wrappers, remote desktop protocols (X11, XDMCP, VNC, RDP), hardening a Linux system, firewalls with iptables, system logs, and how Solaris differs from Linux.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, file systems, mounting and swap, containers with Docker and LXC, network configuration and hardening with SELinux, AppArmor and TCP Wrappers, remote desktop protocols (X11, XDMCP, VNC, RDP), hardening a Linux system, firewalls with iptables, system logs, how Solaris differs from Linux, and shell shortcuts.
 
 ## Key concepts (my words)
 
@@ -555,6 +555,24 @@ Everyday commands are the same; administration commands differ:
 | Containers | Docker, LXC | Zones (`zoneadm`, `zlogin`) |
 
 One thing I double-checked: `find / -perm -4000` (with the dash) finds every file with the SUID bit set on both systems, while `-perm 4000` without the dash only matches files whose permissions are exactly `4000`.
+
+### Shell shortcuts
+
+| Keys | Does |
+|---|---|
+| `TAB` (twice for a list) | Complete file names, commands and options |
+| `Ctrl + A` / `Ctrl + E` | Jump to the start / end of the line |
+| `Alt + B` / `Alt + F`, `Ctrl + ←` / `→` | Move back / forward one word |
+| `Ctrl + U` / `Ctrl + K` | Erase to the start / end of the line |
+| `Ctrl + W` | Erase the word before the cursor |
+| `Ctrl + Y` | Paste back what was just erased |
+| `Ctrl + C` | Stop the running command (SIGINT) |
+| `Ctrl + Z` | Pause it (SIGTSTP); `fg` or `bg` to continue |
+| `Ctrl + D` | End of input (EOF); on an empty line it logs out |
+| `Ctrl + L` | Clear the screen |
+| `Ctrl + R`, `↑` / `↓` | Search / step through command history |
+
+On my Mac, `Option + B` and `Option + F` only work after turning on "Use Option as Meta key" in Terminal's settings, and `Ctrl + ←` / `→` switch desktops instead of moving the cursor. On the Pwnbox everything works as listed. My favourite is `Ctrl + U`, then another command, then `Ctrl + Y`: it parks a half-typed command and brings it back.
 
 ### vim
 
