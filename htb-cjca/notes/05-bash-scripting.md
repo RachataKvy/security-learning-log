@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 5 of 10 sections | Foundations | 2026-12-12 |
+| In progress, 6 of 10 sections | Foundations | 2026-12-12 |
 
 ## Sections
 
-What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators; arithmetic.
+What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators; arithmetic; input and output (`read`, `case`, `tee`).
 
 ## Key concepts (my words)
 
@@ -179,6 +179,34 @@ Things I found by running edge cases in a Debian container:
 | `echo $((c++))` with `c=5` | prints 5, then c is 6 | `c++` uses the value first, `++c` adds first |
 
 The octal one is the one I expect to hit for real, because times and dates such as `08` and `09` arrive with leading zeros. For decimals, hand the sum to `awk` (`awk 'BEGIN{print 10/4}'` gives 2.5) or `bc`.
+
+### Input and output (section 6)
+
+`read -p "Select your option: " opt` prints a prompt and stores what the user types in `$opt`. A `case` statement then picks the matching branch:
+
+```bash
+case $opt in
+        "1") option_one ;;
+        "2") option_two ;;
+        *) exit 0 ;;
+esac
+```
+
+Each branch ends with `;;`, `*)` catches everything else, and `esac` closes the block. For "which of these values is it?" this reads better than a chain of `elif`.
+
+For output, `tee` sends its input to the screen and to a file at the same time. `tee -a` appends, so results from several runs collect in one file. I built a small menu script with three harmless options that end in `| tee -a results.txt` and ran it four times in a Debian container (choices 1, 3, 2 and 9). `results.txt` ended up with the lines from the three valid runs, and choice 9 went to `*)` and wrote nothing.
+
+The prompt "Select your option:" never appeared in those runs. I was piping the answers in, and `read -p` only shows its prompt when input comes from a terminal.
+
+More I tested:
+
+| Test | Result |
+|---|---|
+| `tee out.txt` run twice | Only the second line is left. Without `-a`, `tee` overwrites |
+| `ls /nope \| tee err.txt` | The error shows on screen and `err.txt` is empty. `tee` only gets stdout |
+| `ls /nope 2>&1 \| tee err.txt` | The error is in the file |
+| `read p` with `C:\new\folder` | Stored as `C:newfolder`. `read -r` keeps the backslashes |
+| `read -s`, `read -n 1`, `read -t 1` | Hidden input (passwords), one keypress, a time limit |
 
 ## How it connects
 
