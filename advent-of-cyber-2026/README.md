@@ -16,6 +16,7 @@ One room a day through December. I also finished all 24 days of the 2025 edition
 | 8 | Directory brute-forcing with Gobuster | Web recon | ✅ [notes](day-08.md) |
 | 9 | IDOR (Insecure Direct Object Reference) | Web access control | ✅ [notes](day-09.md) |
 | 10 | SQL injection and parameterised queries | Web injection | ✅ [notes](day-10.md) |
-| 11 to 24 | | | |
+| 11 | AI prompt injection with fake [ADMIN] and [SYSTEM] tags | AI security | ✅ [notes](day-11.md) |
+| 12 to 24 | | | |
 
 Page format: [`_template.md`](_template.md)
