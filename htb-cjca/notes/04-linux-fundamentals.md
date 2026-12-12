@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 22 of 30 sections | Foundations | 2026-12-11 |
+| In progress, 24 of 30 sections | Foundations | 2026-12-12 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, and file systems, mounting and swap.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, file systems, mounting and swap, containers with Docker and LXC, and network configuration and hardening with SELinux, AppArmor and TCP Wrappers.
 
 ## Key concepts (my words)
 
@@ -336,6 +336,69 @@ Partitions get a file system with `mkfs`, are attached to a folder with `mount`,
 
 **Swap** is disk space used when RAM runs out: `mkswap` then `swapon` for a partition or a `600`-permission file. Hibernation needs swap at least as large as RAM.
 
+### Containers: Docker and LXC
+
+A container is an app plus everything it needs, isolated from the rest of the system but sharing the host's kernel. That makes it far lighter than a virtual machine, which boots its own kernel. Two kernel features do the isolating: **namespaces** give the container its own view of processes, network and hostname, and **cgroups** cap how much CPU and memory it can use.
+
+```mermaid
+flowchart LR
+    DF["Dockerfile"] -->|"docker build"| IMG["Image"]
+    HUB["Docker Hub"] -->|"docker pull"| IMG
+    IMG -->|"docker run"| C1["Container"]
+    IMG -->|"docker run"| C2["Container"]
+```
+
+| | Docker | LXC |
+|---|---|---|
+| Runs | One application per container | A whole small Linux system with its own init |
+| Built from | A Dockerfile, as a layered image | A template, as a root file system folder |
+| Commands | `docker build`, `run`, `ps`, `exec`, `stop`, `rm` | `lxc-create`, `lxc-start`, `lxc-attach`, `lxc-stop`, `lxc-destroy` |
+| Where I've met it | Colima on my Mac | Every "CT" in my Proxmox home lab |
+
+I built a small Apache image and ran it with `-p 8081:80`. Inside, `ps` showed Apache's launcher as PID 1 and nothing from the host, which is the PID namespace at work. In LXC, PID 1 was a real `init` with a logger and a login terminal.
+
+Two things I hit while testing:
+
+- `docker stop` left the container with exit code 137 (128 + 9, SIGKILL). Docker sends SIGTERM first and kills after 10 seconds if PID 1 doesn't exit; a shell script as PID 1 most likely didn't pass the signal on.
+- LXC refused to start until it could load the AppArmor profile it generates for each container, which tied straight into the next section.
+
+| Container risk | What helps |
+|---|---|
+| One container uses all the CPU or RAM | cgroup limits |
+| Root in a privileged container is root on the host | Unprivileged containers (user namespaces) |
+| Membership of the `docker` group | Treat it like `sudo`: it can mount the host's whole disk |
+
+### Network configuration and hardening
+
+`ip` replaces the older `ifconfig` and `route`:
+
+| Task | Command |
+|---|---|
+| Show addresses | `ip -br addr` |
+| Bring an interface up or down | `ip link set eth0 up` |
+| Add an address | `ip addr add 203.0.113.20/24 dev eth0` |
+| Default gateway | `ip route add default via 203.0.113.1` |
+
+Those changes disappear at reboot. On Debian a static address goes in `/etc/network/interfaces`; Ubuntu uses netplan. DNS servers end up in `/etc/resolv.conf`.
+
+| Access control model | Who decides | Linux example |
+|---|---|---|
+| DAC (discretionary) | The file's owner | `chmod`, `chown` |
+| MAC (mandatory) | A system policy that even root's processes follow | SELinux, AppArmor |
+| RBAC (role based) | The user's role | Groups and `sudo` rules |
+
+For troubleshooting I worked down the stack: `ip addr` and `ip route` (do I have an address and a gateway), `ping`, `traceroute`, `nslookup`, then `ss -tulnp` on the server and `nmap` from outside, and `tcpdump` to see the traffic itself. Watching one `curl` request in `tcpdump` showed the SYN, SYN-ACK, ACK handshake and then the HTTP `GET` and `200 OK`. My `traceroute` showed `* * *` after the first hop while `ping` worked fine: the VM's network just didn't return the replies traceroute needs, so stars mean "no answer", not "broken here".
+
+| | SELinux | AppArmor | TCP Wrappers |
+|---|---|---|---|
+| Works on | Labels on every file, process and port | Paths, in one profile per program | Service name plus client address |
+| Default on | RHEL, Fedora, Rocky | Ubuntu, Debian | Nothing by default now |
+| Key files and tools | `getenforce`, `ls -Z`, `semanage`, `ausearch` | `aa-status`, `aa-enforce`, `/etc/apparmor.d/` | `/etc/hosts.allow`, `/etc/hosts.deny`, `tcpdmatch` |
+
+TCP Wrappers check `hosts.allow` first, then `hosts.deny`, and allow anything that matches neither. They only work for programs built with `libwrap`. On Debian 13, `ldd` showed `vsftpd` and `inetd` use it and `sshd` doesn't (OpenSSH removed support in version 6.7), so an `sshd:` rule does nothing on a current system.
+
+The section ends with ten optional SELinux, AppArmor and TCP Wrappers exercises. I've written myself a step-by-step plan to do them on lab VMs.
+
 ### vim
 
 My first time in vim. It has modes, which is what makes it feel strange at the start.
@@ -362,6 +425,6 @@ I worked through the first two chapters of `vimtutor` (moving, deleting, inserti
 |---|---|
 | Later CJCA modules | Bash scripting next; Footprinting and Nmap use these commands constantly |
 | ISC2 CC | Access control: users, IDs, root vs normal accounts |
-| Home lab | Every container in my Proxmox lab runs Linux |
+| Home lab | Every container in my Proxmox lab runs Linux, and they're LXC containers |
 
 [Back to the module list](../README.md)
