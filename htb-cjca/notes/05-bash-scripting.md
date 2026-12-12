@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 2 of 10 sections | Foundations | 2026-12-12 |
+| In progress, 3 of 10 sections | Foundations | 2026-12-12 |
 
 ## Sections
 
-What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions).
+What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays.
 
 ## Key concepts (my words)
 
@@ -89,6 +89,51 @@ abc is exactly 10.
 Both number tests failed with an error, an error counts as false, and the script fell through to `else` and printed a wrong answer with confidence. `else` catches everything the earlier tests missed, including input nobody planned for, so a real script checks its input first: `if ! [[ "$value" =~ ^[0-9]+$ ]]; then echo "Not a number"; exit 1; fi`.
 
 The section's exercise puts an `if` inside a `for` loop that base64-encodes a string again and again. I ran my solution on Linux and on the Mac and got two different numbers. GNU `base64` (Linux) wraps its output every 76 characters and BSD `base64` (macOS) doesn't, and over many rounds of encoding the extra newlines add up. HTB's exercises assume Linux, so I solve them on the Pwnbox or in a Linux container, never in the Mac terminal.
+
+### Arguments, variables and arrays (section 3)
+
+Bash sets some variables by itself when a script starts:
+
+| Variable | Holds |
+|---|---|
+| `$#` | How many arguments were passed |
+| `$0` | The script's name, as typed |
+| `$1` … `$n` | One argument by position (`${10}` needs braces) |
+| `"$@"` | All arguments, each kept whole |
+| `"$*"` | All arguments joined into one string |
+| `$$` | The script's process ID |
+| `$?` | Exit status of the last command, 0 for success |
+
+I ran a script that prints them, in a Debian container, with three arguments where the middle one had a space:
+
+```shell-session
+$ ./specials.sh one "two words" three
+$# = 3
+$1 = one   $2 = two words   $3 = three
+$? after a failing ls = 2
+--- "$@" keeps each argument whole:
+  [one]  [two words]  [three]
+--- $@ without quotes splits on spaces:
+  [one]  [two]  [words]  [three]
+```
+
+So `"$@"` goes in quotes, always. And a failure isn't always 1: `ls` on a missing path returned 2, and a command that doesn't exist returns 127. A script should treat any non-zero `$?` as failure.
+
+Assigning a variable takes no spaces around `=`. `domain = "example.com"` makes Bash look for a command called `domain`, and it fails with exit code 127.
+
+Arrays go in parentheses, separated by spaces, and count from 0. Quotes decide what counts as one element (macOS Bash 3.2):
+
+```shell-session
+$ servers=("web1 web2" db1 mail1)
+$ echo ${#servers[@]}
+3
+$ for i in "${!servers[@]}"; do echo "servers[$i] = ${servers[$i]}"; done
+servers[0] = web1 web2
+servers[1] = db1
+servers[2] = mail1
+```
+
+`web1 web2` sits in one pair of quotes, so it's a single element. Other forms worth knowing: `${#arr[@]}` for the count, `arr+=(x)` to append, and `$arr` with no index, which gives only element 0.
 
 ## How it connects
 
