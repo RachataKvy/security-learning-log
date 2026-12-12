@@ -493,7 +493,7 @@ I compared the targets from a second container:
 
 With a TCP reset, the port looks exactly like one where nothing listens. A `nat` REDIRECT from port 80 to 9090 made a request to port 80 succeed even though nothing listened there. A LOG rule counted its match but wrote nothing, because the kernel ignores LOG rules inside a container's network namespace by default. Rules vanish at reboot unless saved with `iptables-save`.
 
-The section's ten exercises (block and allow by port, IP and protocol, a custom chain, deleting and listing rules) are next on my list, on the Pwnbox.
+I then did the section's ten exercises on the Pwnbox: blocking and allowing by port, IP and protocol, a custom chain, and deleting and listing rules. Using addresses like `127.0.0.2` as the source (`curl --interface`) let me test the IP rules without a second machine.
 
 ### vim
 
