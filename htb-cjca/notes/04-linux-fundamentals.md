@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 27 of 30 sections | Foundations | 2026-12-12 |
+| In progress, 28 of 30 sections | Foundations | 2026-12-12 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, file systems, mounting and swap, containers with Docker and LXC, network configuration and hardening with SELinux, AppArmor and TCP Wrappers, remote desktop protocols (X11, XDMCP, VNC, RDP), hardening a Linux system, and firewalls with iptables.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, file systems, mounting and swap, containers with Docker and LXC, network configuration and hardening with SELinux, AppArmor and TCP Wrappers, remote desktop protocols (X11, XDMCP, VNC, RDP), hardening a Linux system, firewalls with iptables, and system logs.
 
 ## Key concepts (my words)
 
@@ -494,6 +494,46 @@ I compared the targets from a second container:
 With a TCP reset, the port looks exactly like one where nothing listens. A `nat` REDIRECT from port 80 to 9090 made a request to port 80 succeed even though nothing listened there. A LOG rule counted its match but wrote nothing, because the kernel ignores LOG rules inside a container's network namespace by default. Rules vanish at reboot unless saved with `iptables-save`.
 
 I then did the section's ten exercises on the Pwnbox: blocking and allowing by port, IP and protocol, a custom chain, and deleting and listing rules. Using addresses like `127.0.0.2` as the source (`curl --interface`) let me test the IP rules without a second machine.
+
+### System logs
+
+Logs live in `/var/log/`. Two systems collect them: **rsyslog** writes plain text files, and **systemd-journald** keeps a binary journal you read with `journalctl`. Debian 12 and 13 ship with the journal only, so `auth.log` and `syslog` only appear after installing rsyslog.
+
+| Kind | Debian / Ubuntu | RHEL / CentOS | What it records |
+|---|---|---|---|
+| Kernel | `kern.log`, `dmesg`, `journalctl -k` | `messages`, `dmesg` | Hardware, drivers, kernel errors, firewall LOG lines |
+| System | `syslog` | `messages` | Services starting and stopping, cron, general activity |
+| Authentication | `auth.log` | `secure` | SSH logins, failed passwords, `sudo`, `su`, user changes |
+| Application | `/var/log/apache2/`, `/var/log/mysql/`... | Same | Each program's own requests and errors |
+| Security | `fail2ban.log`, `ufw.log`, `audit/audit.log` | Same | Bans, blocked traffic, SELinux denials |
+
+To see what these look like in practice, I ran SSH, Apache and fail2ban in one container and "attacked" it from another. `auth.log` told the whole story: three wrong passwords, then a successful login from the same IP within ten seconds. Next came `sudo cat /etc/shadow`, which sudo logged with the full command, and then a try with a username that doesn't exist (`Invalid user admin`).
+
+The Apache access log showed one line per request:
+
+```text
+203.0.113.7 - - [12/Dec/2026:04:16:06 +0000] "GET /backup.zip HTTP/1.1" 404 466 "-" "gobuster/3.6"
+```
+
+| Field | Means |
+|---|---|
+| `203.0.113.7` | Client IP |
+| `[12/Dec/2026:04:16:06 +0000]` | Time |
+| `"GET /backup.zip HTTP/1.1"` | Method, path, protocol |
+| `404` | Status code |
+| `466` | Bytes sent |
+| `"gobuster/3.6"` | User agent (the scanner named itself) |
+
+A SQL injection in the URL shows up encoded (`admin%27%20OR%201%3D1`), but form data sent by POST isn't logged at all. fail2ban, set to ban after 3 failures, banned my client the moment it started, because it read back the failures already in `auth.log`. After that, SSH from the client was refused while the web server still answered, since the ban only covered port 22.
+
+| Command | Use |
+|---|---|
+| `tail -f` | Watch a log live |
+| `grep "Failed password" auth.log \| grep -oE "from [0-9.]+" \| sort \| uniq -c` | Failed logins per IP |
+| `journalctl -u ssh`, `-k`, `-f`, `--since "1 hour ago"`, `-p err` | Journal by service, kernel, live, time, priority |
+| `last`, `lastb` | Successful and failed logins |
+
+logrotate renames, compresses and deletes old logs; Debian keeps 14 days of Apache logs by default.
 
 ### vim
 
