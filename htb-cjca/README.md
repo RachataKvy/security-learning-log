@@ -29,6 +29,6 @@ The Hack The Box Academy job-role path (20 modules), followed by HTB's practical
 | 19 | Security Monitoring & SIEM Fundamentals | Defensive |  | |
 | 20 | Introduction to Threat Hunting & Hunting With Elastic | Defensive |  | |
 
-The area column is my own grouping: foundations (1–9), offence (10–15), defence (16–20).
+The area column is my own grouping: foundations (1 to 9), offence (10 to 15), defence (16 to 20).
 
 Module notes go in [`notes/`](notes/), in the format of [`_template.md`](_template.md).
