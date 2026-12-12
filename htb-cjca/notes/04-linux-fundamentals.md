@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 28 of 30 sections | Foundations | 2026-12-12 |
+| In progress, 29 of 30 sections | Foundations | 2026-12-12 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, file systems, mounting and swap, containers with Docker and LXC, network configuration and hardening with SELinux, AppArmor and TCP Wrappers, remote desktop protocols (X11, XDMCP, VNC, RDP), hardening a Linux system, firewalls with iptables, and system logs.
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, file systems, mounting and swap, containers with Docker and LXC, network configuration and hardening with SELinux, AppArmor and TCP Wrappers, remote desktop protocols (X11, XDMCP, VNC, RDP), hardening a Linux system, firewalls with iptables, system logs, and how Solaris differs from Linux.
 
 ## Key concepts (my words)
 
@@ -534,6 +534,27 @@ A SQL injection in the URL shows up encoded (`admin%27%20OR%201%3D1`), but form 
 | `last`, `lastb` | Successful and failed logins |
 
 logrotate renames, compresses and deletes old logs; Debian keeps 14 days of Apache logs by default.
+
+### Solaris compared with Linux
+
+Theory only for this section. Solaris is a certified Unix from Sun Microsystems, owned by Oracle since 2010 (now Solaris 11.4). It's proprietary, runs on SPARC and x86, and still shows up in large, old enterprise systems. Linux is Unix-like: same ideas, but a kernel written from scratch and open source.
+
+Solaris is known for ZFS (file system with snapshots and checksums), Zones (containers, years before Docker), SMF (service manager, like systemd), DTrace (live tracing) and built-in RBAC, where even root is a role.
+
+Everyday commands are the same; administration commands differ:
+
+| Task | Linux | Solaris |
+|---|---|---|
+| System info | `uname -a` | `uname -a` (shows `SunOS 5.11` for Solaris 11), `showrev -a` on Solaris 10 |
+| Install a package | `apt-get install apache2` | `pkgadd -d SUNWapchr` (Solaris 10), `pkg install` (Solaris 11) |
+| NFS share | `/etc/exports` | `share -F nfs -o rw /export/home` |
+| Files a process has open | `lsof -c apache2` | `pfiles <PID>` |
+| Trace system calls | `strace` | `truss` |
+| Services | `systemctl` | `svcs`, `svcadm` |
+| Main system log | `/var/log/syslog`, `journalctl` | `/var/adm/messages` |
+| Containers | Docker, LXC | Zones (`zoneadm`, `zlogin`) |
+
+One thing I double-checked: `find / -perm -4000` (with the dash) finds every file with the SUID bit set on both systems, while `-perm 4000` without the dash only matches files whose permissions are exactly `4000`.
 
 ### vim
 
