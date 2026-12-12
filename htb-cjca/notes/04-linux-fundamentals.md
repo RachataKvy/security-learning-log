@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 25 of 30 sections | Foundations | 2026-12-12 |
+| In progress, 27 of 30 sections | Foundations | 2026-12-12 |
 
 ## Sections so far
 
-Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, file systems, mounting and swap, containers with Docker and LXC, network configuration and hardening with SELinux, AppArmor and TCP Wrappers, and remote desktop protocols (X11, XDMCP, VNC, RDP).
+Linux structure (history, philosophy, components, architecture, file system hierarchy), distributions, the shell and its prompt, getting help with `man`, system information, navigation, working with files and directories, editing files, finding files, file descriptors with redirection and pipes, filtering text with `grep`, `cut`, `tr`, `awk`, `sed` and friends, regular expressions, file permissions, user and package management, services and processes, scheduling tasks, network services, working with web services, backups with rsync, file systems, mounting and swap, containers with Docker and LXC, network configuration and hardening with SELinux, AppArmor and TCP Wrappers, remote desktop protocols (X11, XDMCP, VNC, RDP), hardening a Linux system, and firewalls with iptables.
 
 ## Key concepts (my words)
 
@@ -432,6 +432,68 @@ sequenceDiagram
 ```
 
 With TigerVNC started as `vncserver :1 -localhost yes`, nmap from the client saw 5901 as closed. Through the tunnel, the same scan against the client's own localhost found `VNC (protocol 3.8)`, and the server's first bytes were `RFB 003.008`. Through SSH forwarding, a program started on the server reported a `DISPLAY` of `localhost:10.0` and the client's screen size, and its window showed up on the client. TigerVNC on Debian 13 keeps its files in `~/.config/tigervnc/` instead of `~/.vnc/`. nmap reported `xrdp` on 3389 as "Microsoft Terminal Service", so that scan alone doesn't reveal a Linux host.
+
+### Hardening a Linux system
+
+Most break-ins use bugs that already have a fix, so updating comes first: `sudo apt update && sudo apt dist-upgrade`. A freshly pulled `debian:13` container image already had 7 security updates waiting (libc and OpenSSL among them), because images are frozen when they're built.
+
+| Setting | How I'd do it on Debian |
+|---|---|
+| Remove unneeded services, and anything with plaintext logins (Telnet, FTP, rsh) | `ss -tulnp` to see what listens, `apt purge` |
+| NTP on, syslog running | `timedatectl`, `systemctl status rsyslog` |
+| One account per person, `sudo` by least privilege | `useradd` per user, narrow `sudoers` rules |
+| SSH keys only, no root login | `PasswordAuthentication no`, `PermitRootLogin no` |
+| Strong passwords | `pam_pwquality` (`minlen`, required digits, capitals, symbols) |
+| Password aging, no reuse | `chage -M 90 -m 1 -W 14 alice`, `pam_pwhistory remember=5` |
+| Lock accounts after failed logins | `pam_faillock` with `deny = 3`, `unlock_time = 600` |
+| Remove unneeded SUID/SGID bits | `find / -perm -4000`, then `chmod u-s` |
+
+I tested the password and lockout settings with two test users. Weak passwords were refused with a reason for each rule, an old password was refused as "already used", and after three wrong passwords even the right one was refused until `faillock --reset`. Two side effects showed up straight away. `chage -m 1` stopped a same-day password change. A lockout rule also lets anyone lock a real user out on purpose, so the unlock time should stay short.
+
+SELinux and AppArmor limit what a hacked service can still do, because they check what the program is meant to do, not only which user runs it. TCP Wrappers limit who can connect to a wrapped service in the first place.
+
+### Firewalls with iptables
+
+The kernel's Netfilter does the filtering; `iptables` writes the rules (on current Debian it's a front end for nftables). A rule is a chain plus matches plus a target, and rules are checked top to bottom until the first match. If nothing matches, the chain's policy decides.
+
+| Table | For | Chains |
+|---|---|---|
+| filter | Allow or block | INPUT, OUTPUT, FORWARD |
+| nat | Rewrite addresses and ports | PREROUTING, POSTROUTING, INPUT, OUTPUT |
+| mangle | Change other header fields, set marks | All five |
+| raw | Skip connection tracking | PREROUTING, OUTPUT |
+
+```mermaid
+flowchart LR
+    IN(["Packet in"]) --> PRE["PREROUTING"]
+    PRE --> R{"For this host?"}
+    R -->|Yes| INP["INPUT"] --> P["Local process"] --> OUT["OUTPUT"]
+    R -->|No| FWD["FORWARD"]
+    OUT --> POST["POSTROUTING"]
+    FWD --> POST
+    POST --> LEAVE(["Packet out"])
+```
+
+| Target | Does |
+|---|---|
+| ACCEPT / DROP / REJECT | Let through / discard silently / discard and tell the sender |
+| LOG | Write to the kernel log, then carry on to the next rule |
+| SNAT / DNAT / MASQUERADE | Rewrite the source / destination / source with a dynamic IP |
+| REDIRECT | Send to another port on this host |
+| MARK | Tag the packet for later rules or routing |
+
+I compared the targets from a second container:
+
+| Rule | curl from the client | nmap says |
+|---|---|---|
+| none | `200` at once | open |
+| DROP | no answer, waited the full 5 s timeout | filtered |
+| REJECT (ICMP) | failed at once | filtered |
+| REJECT with `tcp-reset` | failed at once | closed |
+
+With a TCP reset, the port looks exactly like one where nothing listens. A `nat` REDIRECT from port 80 to 9090 made a request to port 80 succeed even though nothing listened there. A LOG rule counted its match but wrote nothing, because the kernel ignores LOG rules inside a container's network namespace by default. Rules vanish at reboot unless saved with `iptables-save`.
+
+The section's ten exercises (block and allow by port, IP and protocol, a custom chain, deleting and listing rules) are next on my list, on the Pwnbox.
 
 ### vim
 
