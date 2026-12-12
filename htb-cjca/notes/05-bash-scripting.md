@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 1 of 10 sections | Foundations | 2026-12-12 |
+| In progress, 2 of 10 sections | Foundations | 2026-12-12 |
 
 ## Sections
 
-What Bash is and how a script runs.
+What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions).
 
 ## Key concepts (my words)
 
@@ -51,6 +51,44 @@ Option 3 found 3 of 8 hosts up, exactly the gateway and the two containers, and 
 | Typing anything other than 1 to 3 didn't reach the exit branch | `"*"` in quotes only matches a literal asterisk; the catch-all is an unquoted `*` |
 
 A version with those fixed, plus `ping -c 1 -W 1`, did the same 8-address check in 4 seconds. Lessons I'm keeping: test a script on something small before trusting it on something big, and know exactly how many addresses a range holds before sweeping it.
+
+### Conditional execution (section 2)
+
+The first line of a script, the shebang, names the interpreter that runs it when you start it as `./script.sh`: `#!/bin/bash` for Bash, `#!/bin/sh` for the system's POSIX shell (`dash` on Debian), `#!/usr/bin/env python3` for Python wherever it sits in `PATH`. Plenty of system tools are scripts: on Debian 13, `/usr/bin/zgrep` and `/usr/bin/which` both start with `#!/bin/sh`.
+
+`if` picks what to run:
+
+```bash
+if [ "$value" -gt 10 ]; then
+    echo "greater than 10"
+elif [ "$value" -lt 10 ]; then
+    echo "less than 10"
+else
+    echo "exactly 10"
+fi
+```
+
+Only the first true branch runs, and `fi` closes the block. `[ ... ]` is the `test` command, so it needs spaces inside the brackets and its answer is an exit code (0 means true). Any command can be the condition, for example `if ping -c 1 host > /dev/null; then`.
+
+| Several conditions | Example |
+|---|---|
+| AND | `[ "$a" -ge 1 ] && [ "$a" -le 100 ]` |
+| OR | `[ "$a" -lt 1 ] \|\| [ "$a" -gt 100 ]` |
+| NOT | `[ ! -f file ]` |
+| Nesting | an `if` inside another `if` |
+
+I ran a small script built like the one above in a Debian container with a few inputs. Numbers behaved. Then I passed `abc`:
+
+```shell-session
+$ ./if-elif.sh abc
+abc is exactly 10.
+./if-elif.sh: line 8: [: abc: integer expression expected
+./if-elif.sh: line 11: [: abc: integer expression expected
+```
+
+Both number tests failed with an error, an error counts as false, and the script fell through to `else` and printed a wrong answer with confidence. `else` catches everything the earlier tests missed, including input nobody planned for, so a real script checks its input first: `if ! [[ "$value" =~ ^[0-9]+$ ]]; then echo "Not a number"; exit 1; fi`.
+
+The section's exercise puts an `if` inside a `for` loop that base64-encodes a string again and again. I ran my solution on Linux and on the Mac and got two different numbers. GNU `base64` (Linux) wraps its output every 76 characters and BSD `base64` (macOS) doesn't, and over many rounds of encoding the extra newlines add up. HTB's exercises assume Linux, so I solve them on the Pwnbox or in a Linux container, never in the Mac terminal.
 
 ## How it connects
 
