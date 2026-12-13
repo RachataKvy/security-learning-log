@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 7 of 10 sections | Foundations | 2026-12-13 |
+| In progress, 8 of 10 sections | Foundations | 2026-12-13 |
 
 ## Sections
 
-What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators; arithmetic; input and output (`read`, `case`, `tee`); loops (`for`, `while`, `until`, `break`, `continue`).
+What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators; arithmetic; input and output (`read`, `case`, `tee`); loops (`for`, `while`, `until`, `break`, `continue`); branches with `case`.
 
 ## Key concepts (my words)
 
@@ -244,6 +244,35 @@ I ran edge cases in a Debian 13 container (Bash 5.2). These are the ones that su
 | `break 2` inside two loops | Leaves both loops at once |
 | `while` with nothing changing the test | Runs forever. `timeout 1` stopped it with exit code 124 |
 | `c=0; ((c++))` | Exit status 1, since `((...))` reports 1 when the old value is 0. A script with `set -e` dies here; `((++c))` avoids it |
+
+### Branches with case (section 8)
+
+`case` checks one value against a list of patterns and runs the first branch that fits. It reads better than a long `elif` chain when the question is "which of these is it?".
+
+```bash
+case $action in
+    start|run)   echo "starting" ;;
+    stop)        echo "stopping" ;;
+    *.conf)      echo "config file" ;;
+    *)           echo "unknown action" ;;
+esac
+```
+
+`|` means "or", the patterns use the same wildcards as file names (`*`, `?`, `[0-9]`), each branch ends with `;;`, and `esac` closes the block. Branches are tried from the top, so the catch-all `*)` belongs at the bottom.
+
+Things I found by running edge cases in a Debian 13 container:
+
+| Test | Result |
+|---|---|
+| `"*")` with quotes | Matches only a literal star. The quotes switch the wildcard off |
+| `*)` as the first branch | Every branch below it is dead code |
+| No branch matches and there is no `*)` | Nothing runs and the exit status is still 0 |
+| `STOP` against `stop)` | No match. `case` is case-sensitive unless `shopt -s nocasematch` is on |
+| `^[0-9]+$)` | No match. `case` patterns are globs, so regex belongs in `[[ $x =~ ... ]]` |
+| Pattern kept in a variable, `p="*.sh"` | `$p)` acts as a wildcard, `"$p")` matches only the text `*.sh` |
+| A branch without `;;` | Syntax error before anything runs |
+| `shopt -s extglob` on the same line as a `+([0-9])` pattern | Syntax error. Bash reads the whole line before running `shopt`, so it needs its own line above |
+| `;&` and `;;&` (Bash 4 and later) | `;&` runs the next branch without testing it. `;;&` keeps testing the remaining patterns |
 
 ## How it connects
 
