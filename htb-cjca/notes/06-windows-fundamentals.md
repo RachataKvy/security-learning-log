@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 4 of 15 sections | Foundations | 2026-12-13 |
+| In progress, 5 of 15 sections | Foundations | 2026-12-13 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types.
 
 ## Key concepts (my words)
 
@@ -133,6 +133,60 @@ Two of these matter for security. A `$` at the end of a share name only hides it
 On Windows itself, a folder is shared from its Properties dialog under Advanced Sharing, and its NTFS permissions live on the Security tab. `net share` lists every share, including the built-in admin shares `C$`, `ADMIN$` and `IPC$`. Computer Management shows who is connected and which files are open. Windows Defender Firewall keeps separate rules for the Domain, Private and Public network profiles, and the rule for inbound file sharing has to be on for SMB to get through. Windows also writes logons and share access to its event logs. Failed logons are event 4625, and a burst of them against one account is what password guessing looks like.
 
 From a Linux machine, `smbclient -L <host> -U <user>` lists the shares, `smbclient '//<host>/<share>' -U <user>` opens one, and `mount -t cifs` (from the cifs-utils package) mounts it into the file tree like a local folder.
+
+### The registry (section 5)
+
+The registry is the database where Windows, its services and most programs keep their settings. It looks like a file system. Keys act as folders and can hold subkeys, and values act as files, each with a name, a data type and the data itself. You can browse it with `regedit`, script it with `reg.exe`, or treat it as a drive in PowerShell (`HKLM:\` and `HKCU:\`).
+
+There are five root keys:
+
+| Root key | What it holds |
+|---|---|
+| `HKEY_LOCAL_MACHINE` (HKLM) | Settings for the whole machine: hardware, drivers, services, installed software, security |
+| `HKEY_CURRENT_USER` (HKCU) | Settings for whoever is logged on right now |
+| `HKEY_USERS` (HKU) | One branch per loaded user profile, named by SID |
+| `HKEY_CLASSES_ROOT` (HKCR) | File associations and COM classes, merged from the machine and user branches |
+| `HKEY_CURRENT_CONFIG` (HKCC) | The current hardware profile |
+
+The data lives in hive files. The machine hives (SAM, SECURITY, SYSTEM, SOFTWARE, DEFAULT) sit in `C:\Windows\System32\config`, and each user's own settings are in `NTUSER.DAT` in their profile folder.
+
+```mermaid
+flowchart TD
+    R["Registry"] --> HKLM["HKLM: machine"]
+    R --> HKU["HKU: loaded users"]
+    R --> HKCR["HKCR: file types and COM"]
+    R --> HKCC["HKCC: hardware profile"]
+    HKU --> CU["HKCU: user logged on now"]
+    HKLM --> SW["SOFTWARE"]
+    SW --> V["value: name, type, data"]
+```
+
+The data types you meet most often:
+
+| Type | Holds |
+|---|---|
+| `REG_SZ` | One string |
+| `REG_EXPAND_SZ` | A string with `%variables%` that get filled in when it is read |
+| `REG_MULTI_SZ` | A list of strings separated by null characters |
+| `REG_DWORD` | A 32-bit number, displayed in hex |
+| `REG_QWORD` | A 64-bit number |
+| `REG_BINARY` | Raw bytes |
+
+Reading and writing a value with `reg.exe` looks like this, using a made-up key:
+
+```text
+C:\> reg add HKCU\Software\ExampleApp /v Theme /t REG_SZ /d dark /f
+C:\> reg add HKCU\Software\ExampleApp /v MaxItems /t REG_DWORD /d 255 /f
+C:\> reg query HKCU\Software\ExampleApp
+
+HKEY_CURRENT_USER\Software\ExampleApp
+    Theme       REG_SZ       dark
+    MaxItems    REG_DWORD    0xff
+```
+
+I wrote this part from Microsoft's documentation and didn't run it. A few details are easy to miss. Without `/f`, `reg add` stops to ask before overwriting, which hangs a script. Numbers come back in hex, so 255 shows as `0xff`. Changes under HKLM need an administrator shell. A 32-bit program on 64-bit Windows is quietly sent to a separate `WOW6432Node` branch. Some settings only take effect after a logoff or reboot. There is no undo, so `reg export` a key before changing it.
+
+The registry matters for security in both directions. The `Run` and `RunOnce` keys start programs at logon and are the most common place for malware to persist. The `Services` key lists what every service runs, and a key an ordinary user can write to there leads to higher privileges. The SAM and SYSTEM hives together hold the local password hashes. Security policy switches live here too, so defenders log registry changes to catch someone adding a startup entry or turning a protection off.
 
 ## How it connects
 
