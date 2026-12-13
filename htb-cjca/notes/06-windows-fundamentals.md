@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 7 of 15 sections | Foundations | 2026-12-13 |
+| In progress, 8 of 15 sections | Foundations | 2026-12-13 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions.
 
 ## Key concepts (my words)
 
@@ -265,6 +265,22 @@ flowchart LR
 ```
 
 A few details trip people up. In PowerShell, `sc` means `Set-Content`, so the tool has to be called as `sc.exe`. Its options need a space after the equals sign (`start= auto`). `WD` means Everyone when it stands as the trustee and write DAC when it sits among the rights. A strict service ACL also doesn't help if the registry key behind it can be written.
+
+### Sessions (section 8)
+
+Everything that runs under one logon belongs to a session. An interactive session is one a person starts by entering credentials, whether at the keyboard, through `runas`, or over Remote Desktop. A non-interactive session belongs to Windows itself. Services and scheduled tasks run in one without anyone typing a password, and services live in session 0, which has no desktop.
+
+Non-interactive work runs under three built-in accounts, the same ones that appear on a service's Log On tab in section 7:
+
+| Account | On this machine | On the network |
+|---|---|---|
+| `NT AUTHORITY\SYSTEM` | Stronger than any administrator | Acts as the computer account |
+| `NT AUTHORITY\LocalService` | About the same as a normal local user | Anonymous |
+| `NT AUTHORITY\NetworkService` | About the same as a normal local user | Can make authenticated connections as the computer account |
+
+`whoami /all` shows who you are and which privileges you hold, and `query user` lists who is logged on, including whether each session is at the console or over RDP.
+
+Each logon also gets a type number in the Security log, which I added from outside the module because it's what defenders actually filter on. Type 2 is at the keyboard, 3 is over the network (an SMB share, say), 5 is a service starting, and 10 is Remote Desktop. Failed type 3 logons in bulk, or a type 10 logon at an odd hour, are typical alerts. On the attacking side, the usual goal of Windows privilege escalation is to get code running as SYSTEM, often through a weak service.
 
 ## How it connects
 
