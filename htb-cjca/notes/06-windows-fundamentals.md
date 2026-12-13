@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 6 of 15 sections | Foundations | 2026-12-13 |
+| In progress, 7 of 15 sections | Foundations | 2026-12-13 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL.
 
 ## Key concepts (my words)
 
@@ -226,6 +226,45 @@ flowchart TD
 `lsass.exe` checks logons and keeps credentials in memory, which makes it the process attackers most want to dump and defenders most want to protect. `csrss.exe`, `wininit.exe` and `smss.exe` are critical enough that killing one crashes the machine.
 
 Services are worth reading closely because so many run as LocalSystem. Windows' own services live under `C:\Windows`, so anything running from elsewhere was added later and deserves a second look. That second look has caveats, though. Defender updates its engine into `C:\ProgramData`, and a normal user may see an empty path for services whose details are restricted. The classic mistakes in third-party services are an executable that ordinary users can overwrite, a service whose permissions let anyone change its path, and an unquoted path with spaces in it, which Windows reads one word at a time and so may run a different program first. Sysinternals tools such as Process Explorer and Autoruns make this kind of review much faster.
+
+### Service permissions (section 7)
+
+Because services tend to run with high privileges, the question that matters is who else can control them. Three separate permission lists answer it. The service's own ACL decides who may query, start, stop, reconfigure or delete it (`sc.exe sdshow <name>`). The NTFS permissions on the executable decide who could overwrite the program itself (`icacls`, from section 3). The ACL on the service's registry key decides who could edit its settings directly (`Get-Acl HKLM:\SYSTEM\CurrentControlSet\Services\<name>`).
+
+The account a service runs as sets the stakes. LocalSystem is more powerful than an administrator. LocalService and NetworkService have roughly the rights of an ordinary user, and they differ in how they appear on the network. In `services.msc`, the Log On tab shows the account. The Recovery tab can be set to run a program whenever the service fails, which is worth checking when looking for persistence.
+
+`sc.exe sdshow` prints the service ACL in SDDL, which looks like noise until it's split up. `D:` begins the DACL (who may do what) and `S:` begins the SACL (what gets audited). Each bracket is one entry in the form `(type;flags;rights;;;who)`, where the rights are two-letter codes:
+
+| Code | Right | Code | Right |
+|---|---|---|---|
+| `CC` | Query config | `RP` | Start |
+| `LC` | Query status | `WP` | Stop |
+| `DC` | Change config | `SD` | Delete |
+| `RC` | Read permissions | `WD` / `WO` | Change permissions / take ownership |
+
+The common trustees are `AU` (authenticated users), `BA` (administrators), `SY` (LocalSystem) and `WD` (everyone). To practise, I wrote a short Python decoder and fed it a deliberately weak descriptor:
+
+```text
+DACL (who may do what)
+  Allow LocalSystem           QueryConfig, QueryStatus, EnumDependents, Start, Stop, PauseContinue, Interrogate, UserDefinedControl, ReadControl
+  Allow Administrators        QueryConfig, ChangeConfig, QueryStatus, EnumDependents, Start, Stop, PauseContinue, Interrogate, UserDefinedControl, Delete, ReadControl, WriteDAC, WriteOwner
+  Allow Authenticated Users   QueryConfig, QueryStatus, EnumDependents, Start, Stop, ChangeConfig, Interrogate, ReadControl  <-- can reconfigure the service
+```
+
+The last line is the problem. Any logged-on user here holds Change config, Start and Stop, so they can point the service at a program of their own and restart it, and that program then runs as LocalSystem.
+
+```mermaid
+flowchart LR
+    U["ordinary user"] --> Q{"change config right on the service?"}
+    Q -- yes --> B["point the service at another program"]
+    B --> R["stop and start it"]
+    R --> S["program runs as the service account"]
+    Q -- no --> E{"can overwrite the executable?"}
+    E -- yes --> S
+    E -- no --> X["no easy route"]
+```
+
+A few details trip people up. In PowerShell, `sc` means `Set-Content`, so the tool has to be called as `sc.exe`. Its options need a space after the equals sign (`start= auto`). `WD` means Everyone when it stands as the trustee and write DAC when it sits among the rights. A strict service ACL also doesn't help if the registry key behind it can be written.
 
 ## How it connects
 
