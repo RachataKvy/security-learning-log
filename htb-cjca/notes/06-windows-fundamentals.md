@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 3 of 15 sections | Foundations | 2026-12-13 |
+| In progress, 4 of 15 sections | Foundations | 2026-12-13 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions.
 
 ## Key concepts (my words)
 
@@ -99,6 +99,40 @@ C:\Shared EXAMPLE\alice:(OI)(CI)(M)
 The letters at the end are the access: `F` full, `M` modify, `RX` read and execute, `R` read, `W` write, `D` delete, `N` none. The bracketed flags before them describe inheritance. `(OI)` passes the entry to files, `(CI)` to subfolders, `(IO)` means it applies only to the contents and not the folder itself, and `(I)` marks an entry that was inherited from the parent. `/grant` adds rights, `/grant:r` replaces them, and `/deny`, `/remove` and `/reset` do what their names say. The [ss64 icacls page](https://ss64.com/nt/icacls.html) lists every option.
 
 For security work the useful habit is to read the ACL for anything odd. An ordinary account with `(F)` or `(M)` on a folder that a service runs programs from can swap the program out, which is a well-known route to higher privileges.
+
+### Share permissions and NTFS permissions (section 4)
+
+Windows shares files, folders and printers over the network with SMB, which listens on TCP 445. A shared folder is guarded twice. The share permissions (Full Control, Change, Read) only apply when someone comes in over the network. The NTFS permissions from section 3 apply to everyone, including a person sitting at the machine or logged in over RDP. Someone reaching the folder over SMB needs both lists to say yes, so they end up with whichever is stricter. Share Read on top of NTFS Modify gives Read.
+
+```mermaid
+flowchart LR
+    U["user over SMB"] --> S{"share permissions allow it?"}
+    S -- no --> X["access denied"]
+    S -- yes --> N{"NTFS permissions allow it?"}
+    N -- no --> X
+    N -- yes --> OK["access granted"]
+    L["local or RDP user"] --> N
+```
+
+I tested this from the Linux side with a Samba server and the `smbclient` client in a Debian 13 container. Samba's `read only` setting stood in for the share permission and normal Linux file permissions stood in for NTFS:
+
+| Setup | What happened |
+|---|---|
+| Share read only, folder writable by anyone | Upload refused with `NT_STATUS_ACCESS_DENIED` |
+| Share writable, folder owned by root | Upload refused, same error |
+| Both allow it | Upload worked |
+| User left out of the share's allowed users | `tree connect failed: NT_STATUS_ACCESS_DENIED` before any file is touched |
+| Wrong password | `NT_STATUS_LOGON_FAILURE` |
+| Share name ending in `$` | Still listed by `smbclient -L` and opens by name |
+| Anonymous `smbclient -L -N` | Share names listed, but no share would open |
+| Share name with a space, not quoted | `NT_STATUS_BAD_NETWORK_NAME`. Quoting the whole path fixed it |
+| TCP 445 dropped by the firewall | `NT_STATUS_IO_TIMEOUT` rather than a refusal |
+
+Two of these matter for security. A `$` at the end of a share name only hides it from Explorer and `net view`, so it protects nothing. An anonymous session that can list share names hands an attacker a map of the server, which is why hardened servers restrict it.
+
+On Windows itself, a folder is shared from its Properties dialog under Advanced Sharing, and its NTFS permissions live on the Security tab. `net share` lists every share, including the built-in admin shares `C$`, `ADMIN$` and `IPC$`. Computer Management shows who is connected and which files are open. Windows Defender Firewall keeps separate rules for the Domain, Private and Public network profiles, and the rule for inbound file sharing has to be on for SMB to get through. Windows also writes logons and share access to its event logs. Failed logons are event 4625, and a burst of them against one account is what password guessing looks like.
+
+From a Linux machine, `smbclient -L <host> -U <user>` lists the shares, `smbclient '//<host>/<share>' -U <user>` opens one, and `mount -t cifs` (from the cifs-utils package) mounts it into the file tree like a local folder.
 
 ## How it connects
 
