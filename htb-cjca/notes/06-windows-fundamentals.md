@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 1 of 15 sections | Foundations | 2026-12-13 |
+| In progress, 2 of 15 sections | Foundations | 2026-12-13 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`.
 
 ## Key concepts (my words)
 
@@ -40,6 +40,37 @@ I tried the Linux side in a Debian 13 container against xrdp, an RDP server for 
 | Adding `/cert:ignore` | Connected, with a lot of harmless `[WARN]` lines |
 
 Lab servers use self-signed certificates, which is why the warning shows up. On a real network the same warning can mean someone is intercepting the connection, so `/cert:ignore` belongs in labs only.
+
+### Operating system structure (section 2)
+
+Windows lives on the system drive, nearly always `C:\`. The folders at its root and what they are for:
+
+| Folder | What it holds |
+|---|---|
+| `Program Files` | Installed programs. On 64-bit Windows these are the 64-bit ones |
+| `Program Files (x86)` | 32-bit programs on 64-bit Windows |
+| `ProgramData` | Hidden. Data that programs share across every user |
+| `Users` | A profile folder per account, plus `Public` for shared files and `Default`, which is copied for each new account |
+| `Users\<name>\AppData` | Hidden. Per-user program data, in `Roaming`, `Local` and `LocalLow` |
+| `Windows` | The operating system |
+| `Windows\System32` | Core system files and tools, and the registry hives under `config` |
+| `Windows\SysWOW64` | The 32-bit versions of those system files |
+| `PerfLogs` | Performance logs, usually empty |
+
+The names in the last few rows run backwards. `System32` holds the 64-bit files and `SysWOW64` holds the 32-bit ones. WOW64 stands for "Windows 32-bit on Windows 64-bit", and Microsoft kept the old folder name so older software would still find it.
+
+From a security point of view, user profiles, `AppData` and `ProgramData` are where saved settings and stray credentials tend to turn up. `System32\config` holds the registry hives, including the one with local password hashes.
+
+To look around from the command line:
+
+| cmd | PowerShell | Does |
+|---|---|---|
+| `dir C:\Users /a` | `Get-ChildItem C:\Users -Force` | List a folder, hidden items included |
+| `dir /s /b *.log` | `Get-ChildItem -Recurse -Filter *.log` | Search every subfolder by name |
+| `tree C:\Users /f` | | Show the folder tree with the files in it. Without `/f` you only see folders |
+| `type notes.txt` | `Get-Content notes.txt` | Print a file |
+
+A few things to watch for. Hidden folders such as `ProgramData` and `AppData` don't show up in a plain `dir`. Paths with spaces need quotes, as in `"C:\Program Files (x86)"`. In PowerShell `dir` is an alias for `Get-ChildItem`, so the cmd switch `/a` doesn't work there and `-Force` does the same job.
 
 ## How it connects
 
