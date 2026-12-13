@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 9 of 10 sections | Foundations | 2026-12-13 |
+| Done, all 10 sections | Foundations | 2026-12-13 |
 
 ## Sections
 
-What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators; arithmetic; input and output (`read`, `case`, `tee`); loops (`for`, `while`, `until`, `break`, `continue`); branches with `case`; functions, `return` codes and `local`.
+What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators; arithmetic; input and output (`read`, `case`, `tee`); loops (`for`, `while`, `until`, `break`, `continue`); branches with `case`; functions, `return` codes and `local`; debugging with `bash -x` and `-v`.
 
 ## Key concepts (my words)
 
@@ -308,6 +308,35 @@ Edge cases I ran in a Debian 13 container:
 | Reading `$?` twice | The second read shows 0, from the `echo` in between. Save it first with `rc=$?` |
 | `exit` inside a function | Ends the whole script, where `return` would leave only the function |
 | Passing `$@` without quotes | `"one two" three` arrives as 3 arguments. Quoted `"$@"` keeps 2 |
+
+### Debugging (section 10)
+
+Bash can show what it is doing while a script runs. `bash -x script.sh` prints every command after variables have been filled in, each line starting with `+` (and `++` for a command inside `$( )`). `bash -v script.sh` prints each line of the file as written, before it runs. `-xv` shows both, so each traced command sits under the source line it came from.
+
+I wrote a small script that counts `.log` files in a folder. It reported 1 file for an empty folder, and `-x` showed why:
+
+```shell-session
+$ bash -x count.sh /tmp/empty
++ dir=/tmp/empty
++ total=0
++ for f in $dir/*.log
++ total=1
++ echo 'Found 1 log files in /tmp/empty'
+Found 1 log files in /tmp/empty
+```
+
+The loop body ran once with no files present. The pattern matched nothing, so Bash kept it as plain text and looped over that. `shopt -s nullglob` fixes it.
+
+Other things I checked in the same container:
+
+| Test | Result |
+|---|---|
+| `bash -x script.sh 2>/dev/null` | No trace at all. The trace goes to stderr, so `2>trace.txt` saves it to a file |
+| `set -x` and `set +x` inside a script | Only the lines between them are traced |
+| `bash -n script.sh` | Checks the syntax without running anything, and reports the bad line |
+| A script that stores a password, run with `-x` | The password is printed in the trace. Don't paste or log traces from scripts that handle secrets |
+| `#!/bin/bash -x` as the first line | Traces when run as `./script.sh`, but not as `bash script.sh` |
+| `PS4='+ line ${LINENO}: '` | Adds line numbers to the trace. As root, Bash ignores `PS4` from the environment, so set it inside the script before `set -x` |
 
 ## How it connects
 
