@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 8 of 10 sections | Foundations | 2026-12-13 |
+| In progress, 9 of 10 sections | Foundations | 2026-12-13 |
 
 ## Sections
 
-What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators; arithmetic; input and output (`read`, `case`, `tee`); loops (`for`, `while`, `until`, `break`, `continue`); branches with `case`.
+What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators; arithmetic; input and output (`read`, `case`, `tee`); loops (`for`, `while`, `until`, `break`, `continue`); branches with `case`; functions, `return` codes and `local`.
 
 ## Key concepts (my words)
 
@@ -273,6 +273,41 @@ Things I found by running edge cases in a Debian 13 container:
 | A branch without `;;` | Syntax error before anything runs |
 | `shopt -s extglob` on the same line as a `+([0-9])` pattern | Syntax error. Bash reads the whole line before running `shopt`, so it needs its own line above |
 | `;&` and `;;&` (Bash 4 and later) | `;&` runs the next branch without testing it. `;;&` keeps testing the remaining patterns |
+
+### Functions (section 9)
+
+A function is a named block of commands that the script can call as often as it likes. Bash accepts `function name { ... }` and `name() { ... }`, and the function has to be defined higher up in the file than the first call.
+
+```bash
+is_up() {
+    if [ $# -lt 1 ]; then
+        echo "no host given"
+        return 1
+    fi
+    echo "checking $1"
+    return 0
+}
+
+is_up "web01"
+echo "status: $?"
+msg=$(is_up "db01")
+```
+
+A function hands back two separate things. `return` sets a status code from 0 to 255 that you read with `$?` straight after the call (0 means it worked). Anything it prints with `echo` is its data, and `$(...)` captures that text into a variable. Inside the function, `$1` and `$#` refer to the function's own arguments, not the script's.
+
+Edge cases I ran in a Debian 13 container:
+
+| Test | Result |
+|---|---|
+| Setting a variable inside a function | It changes the global one. `local name=value` keeps it inside |
+| Calling the function as `r=$(func)` when it sets a variable | The change is lost, because `$(...)` runs in a subshell |
+| `return 300` and `return -1` | Status 44 and 255. The status is one byte, so real data should come back through `echo` |
+| `return abc` | Error `numeric argument required`, status 2 |
+| No `return` line | The status is whatever the last command returned |
+| Calling before the definition | `command not found`, and the script keeps going |
+| Reading `$?` twice | The second read shows 0, from the `echo` in between. Save it first with `rc=$?` |
+| `exit` inside a function | Ends the whole script, where `return` would leave only the function |
+| Passing `$@` without quotes | `"one two" three` arrives as 3 arguments. Quoted `"$@"` keeps 2 |
 
 ## How it connects
 
