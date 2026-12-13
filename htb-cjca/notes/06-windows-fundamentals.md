@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 5 of 15 sections | Foundations | 2026-12-13 |
+| In progress, 6 of 15 sections | Foundations | 2026-12-13 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs.
 
 ## Key concepts (my words)
 
@@ -187,6 +187,45 @@ HKEY_CURRENT_USER\Software\ExampleApp
 I wrote this part from Microsoft's documentation and didn't run it. A few details are easy to miss. Without `/f`, `reg add` stops to ask before overwriting, which hangs a script. Numbers come back in hex, so 255 shows as `0xff`. Changes under HKLM need an administrator shell. A 32-bit program on 64-bit Windows is quietly sent to a separate `WOW6432Node` branch. Some settings only take effect after a logoff or reboot. There is no undo, so `reg export` a key before changing it.
 
 The registry matters for security in both directions. The `Run` and `RunOnce` keys start programs at logon and are the most common place for malware to persist. The `Services` key lists what every service runs, and a key an ordinary user can write to there leads to higher privileges. The SAM and SYSTEM hives together hold the local password hashes. Security policy switches live here too, so defenders log registry changes to catch someone adding a startup entry or turning a protection off.
+
+### Services and processes (section 6)
+
+A process is any running program, with its own PID, memory and the account it runs as. A service is a process that the Service Control Manager (`services.exe`) starts in the background, often at boot before anyone logs on, and usually under a built-in account such as LocalSystem, LocalService or NetworkService. Each service's settings live in the registry under `HKLM\SYSTEM\CurrentControlSet\Services`.
+
+Every service carries three names, and tools show different ones:
+
+| Field | Example | Where it shows up |
+|---|---|---|
+| Name | `wuauserv` | `sc`, `Get-Service -Name`, the registry key |
+| DisplayName | Windows Update | `services.msc` |
+| Executable (`PathName`) | `C:\Windows\system32\svchost.exe -k netsvcs -p` | `sc qc`, `Win32_Service` |
+
+The tools I noted, written from documentation rather than run:
+
+| Command | Use |
+|---|---|
+| `services.msc` | The graphical list, with startup type and log-on account |
+| `Get-Service` | Name, DisplayName and status |
+| `Get-CimInstance Win32_Service` | Adds the executable path and the account (`StartName`) |
+| `sc.exe query state= all` / `sc.exe qc <name>` | Query from cmd. The space after `=` is required, and in PowerShell `sc` alone means `Set-Content` |
+| `tasklist /svc` | Which services share each `svchost.exe` |
+
+A handful of system processes run on every Windows machine, and it helps to know them by sight:
+
+```mermaid
+flowchart TD
+    SYS["System (PID 4)"] --> SMSS["smss.exe"]
+    SMSS --> WININIT["wininit.exe"]
+    SMSS --> WINLOGON["winlogon.exe"]
+    WININIT --> SERVICES["services.exe"]
+    WININIT --> LSASS["lsass.exe"]
+    SERVICES --> SVCHOST["svchost.exe"]
+    WINLOGON --> EXPLORER["explorer.exe"]
+```
+
+`lsass.exe` checks logons and keeps credentials in memory, which makes it the process attackers most want to dump and defenders most want to protect. `csrss.exe`, `wininit.exe` and `smss.exe` are critical enough that killing one crashes the machine.
+
+Services are worth reading closely because so many run as LocalSystem. Windows' own services live under `C:\Windows`, so anything running from elsewhere was added later and deserves a second look. That second look has caveats, though. Defender updates its engine into `C:\ProgramData`, and a normal user may see an empty path for services whose details are restricted. The classic mistakes in third-party services are an executable that ordinary users can overwrite, a service whose permissions let anyone change its path, and an unquoted path with spaces in it, which Windows reads one word at a time and so may run a different program first. Sysinternals tools such as Process Explorer and Autoruns make this kind of review much faster.
 
 ## How it connects
 
