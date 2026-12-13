@@ -13,7 +13,7 @@ The Hack The Box Academy job-role path (20 modules), followed by HTB's practical
 | 3 | Introduction to Networking | Foundations | ✅ done | |
 | 4 | Linux Fundamentals | Foundations | ✅ done | [notes](notes/04-linux-fundamentals.md) |
 | 5 | Introduction to Bash Scripting | Foundations | ✅ done | [notes](notes/05-bash-scripting.md) |
-| 6 | Windows Fundamentals | Foundations |  | |
+| 6 | Windows Fundamentals | Foundations | 🟡 1 section | [notes](notes/06-windows-fundamentals.md) |
 | 7 | Introduction to Windows Command Line | Foundations |  | |
 | 8 | Web Requests | Foundations |  | |
 | 9 | Introduction to Web Applications | Foundations |  | |
