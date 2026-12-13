@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 6 of 10 sections | Foundations | 2026-12-12 |
+| In progress, 7 of 10 sections | Foundations | 2026-12-13 |
 
 ## Sections
 
-What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators; arithmetic; input and output (`read`, `case`, `tee`).
+What Bash is and how a script runs; conditional execution (shebang, `if` / `elif` / `else`, several conditions); special variables, variables and arrays; comparison operators; arithmetic; input and output (`read`, `case`, `tee`); loops (`for`, `while`, `until`, `break`, `continue`).
 
 ## Key concepts (my words)
 
@@ -207,6 +207,43 @@ More I tested:
 | `ls /nope 2>&1 \| tee err.txt` | The error is in the file |
 | `read p` with `C:\new\folder` | Stored as `C:newfolder`. `read -r` keeps the backslashes |
 | `read -s`, `read -n 1`, `read -t 1` | Hidden input (passwords), one keypress, a time limit |
+
+### Loops (section 7)
+
+A loop repeats a block of commands. Bash has three kinds, and each one wraps its body in `do ... done`:
+
+| Loop | Repeats | Good for |
+|---|---|---|
+| `for x in a b c` | once per item | a list of hosts or files, a range like `{1..5}` |
+| `for ((i=0; i<3; i++))` | while the middle test holds | counting with a variable limit |
+| `while [ test ]` | as long as the test is true | counters, reading a file line by line |
+| `until [ test ]` | until the test becomes true | retrying something until it works |
+
+`break` leaves the loop and `continue` jumps to the next round. `until [ $n -ge 3 ]` and `while [ $n -lt 3 ]` do the same thing, written from opposite sides.
+
+```bash
+for server in alpha bravo charlie; do echo "checking $server"; done
+
+while read -r line; do
+    echo "got: $line"
+done < servers.txt
+```
+
+`while read -r ... < file` is the usual way to walk through a file one line at a time. `{0..20..5}` is a range with a step and gives `0 5 10 15 20`.
+
+I ran edge cases in a Debian 13 container (Bash 5.2). These are the ones that surprised me:
+
+| Test | Result |
+|---|---|
+| `n=3; for i in {1..$n}` | One round, and `i` is the literal text `{1..3}`. Braces expand before variables do, so use `$(seq 1 $n)` or a C-style loop |
+| `{3..1}` and `seq 3 1` | The braces count down. `seq` prints nothing unless you give it a step of `-1` |
+| `for f in *.log` with no log files | One round with `f` set to `*.log`. `shopt -s nullglob` makes the loop skip instead |
+| `for x in "$list"` | One item. Without the quotes the list splits on spaces |
+| `cmd \| while read ...` changing a counter | The counter is back to its old value after the loop, because the piped loop runs in a subshell. `done < <(cmd)` keeps it |
+| A file whose last line has no newline | `while read` skips that line. `while read -r l \|\| [ -n "$l" ]` catches it |
+| `break 2` inside two loops | Leaves both loops at once |
+| `while` with nothing changing the test | Runs forever. `timeout 1` stopped it with exit code 124 |
+| `c=0; ((c++))` | Exit status 1, since `((...))` reports 1 when the old value is 0. A script with `set -e` dies here; `((++c))` avoids it |
 
 ## How it connects
 
