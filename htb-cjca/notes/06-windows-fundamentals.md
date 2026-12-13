@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 2 of 15 sections | Foundations | 2026-12-13 |
+| In progress, 3 of 15 sections | Foundations | 2026-12-13 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`.
 
 ## Key concepts (my words)
 
@@ -71,6 +71,34 @@ To look around from the command line:
 | `type notes.txt` | `Get-Content notes.txt` | Print a file |
 
 A few things to watch for. Hidden folders such as `ProgramData` and `AppData` don't show up in a plain `dir`. Paths with spaces need quotes, as in `"C:\Program Files (x86)"`. In PowerShell `dir` is an alias for `Get-ChildItem`, so the cmd switch `/a` doesn't work there and `-Force` does the same job.
+
+### File systems and NTFS permissions (section 3)
+
+The two file systems that matter on Windows today are FAT32 and NTFS. FAT32 works almost anywhere, from USB sticks and cameras to macOS and Linux, but it caps a single file just under 4 GB and has no permissions at all. NTFS is what Windows installs itself on. It keeps a journal so it can recover after a crash, and it stores an access control list (ACL) for every file and folder.
+
+I checked the FAT32 limits on Linux with two disk images, one formatted FAT32 and one NTFS:
+
+| Test | FAT32 | NTFS |
+|---|---|---|
+| Copy a 5 GB file | `File too large` | Copied |
+| Copy a 4095 MB file, then a 4096 MB one | The first fits and the second fails | |
+| `chmod 600` on a file | Returns success, but the file still shows `rwxr-xr-x` | |
+| Open `Report.txt` as `report.txt` | Found. Case is kept but ignored | |
+| Create `a:b.txt` | `Invalid argument` | |
+
+NTFS has seven basic permissions: Full Control, Modify, List Folder Contents, Read and Execute, Write, Read and Traverse Folder. Full Control is the only one that lets a user change the permissions themselves or take ownership. A folder's permissions flow down to what is inside it unless inheritance is switched off, and an explicit Deny wins over an Allow.
+
+`icacls` reads and edits these lists from the command line. Given just a path, it prints one line per user or group:
+
+```text
+C:\Shared EXAMPLE\alice:(OI)(CI)(M)
+          BUILTIN\Administrators:(OI)(CI)(F)
+          BUILTIN\Users:(RX)
+```
+
+The letters at the end are the access: `F` full, `M` modify, `RX` read and execute, `R` read, `W` write, `D` delete, `N` none. The bracketed flags before them describe inheritance. `(OI)` passes the entry to files, `(CI)` to subfolders, `(IO)` means it applies only to the contents and not the folder itself, and `(I)` marks an entry that was inherited from the parent. `/grant` adds rights, `/grant:r` replaces them, and `/deny`, `/remove` and `/reset` do what their names say. The [ss64 icacls page](https://ss64.com/nt/icacls.html) lists every option.
+
+For security work the useful habit is to read the ACL for anything odd. An ordinary account with `(F)` or `(M)` on a folder that a service runs programs from can swap the program out, which is a well-known route to higher privileges.
 
 ## How it connects
 
