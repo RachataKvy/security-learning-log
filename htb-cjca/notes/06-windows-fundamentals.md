@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 13 of 15 sections | Foundations | 2026-12-14 |
+| In progress, 14 of 15 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it; the Microsoft Management Console and its snap-ins; running Linux on Windows with WSL; the Server Core and Desktop Experience install options.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it; the Microsoft Management Console and its snap-ins; running Linux on Windows with WSL; the Server Core and Desktop Experience install options; SIDs, SAM and LSA, UAC and the other built-in security features.
 
 ## Key concepts (my words)
 
@@ -391,6 +391,33 @@ The management tools below are background I added from outside the module.
 | Windows Admin Center | A browser-based admin tool from Microsoft |
 
 Since Server 2016 you can't convert between the two forms after installing, so the choice has to be made up front.
+
+### Windows security basics (section 14)
+
+Every user, group, computer and service that can be granted access is a security principal, and each one carries a SID (security identifier). Windows checks permissions against SIDs, not names, so renaming an account changes nothing while deleting and re-creating it produces a new SID and loses the old access. A local account SID looks like `S-1-5-21-<machine part>-<RID>`. The machine part is shared by every account on the computer, and the last number, the RID, picks out the account. RID 500 is always the built-in Administrator and ordinary accounts start at 1000. Some SIDs are the same on every Windows machine, such as `S-1-5-18` for SYSTEM and `S-1-5-32-544` for the local Administrators group. `whoami /user` prints your own SID.
+
+I wrote a small Python script that splits a SID into these parts and ran it in a Debian container:
+
+```shell-session
+SID S-1-5-21-3623811015-3361044348-30300820-500
+  revision      : 1
+  authority     : 5  (NT Authority)
+  21            : machine or domain account follows
+  machine/domain: 3623811015-3361044348-30300820  (same for every account on this machine/domain)
+  RID           : 500  -> built-in Administrator
+```
+
+Logons go through the LSA, which runs as `lsass.exe`. For a local account it checks the password against the SAM, the database that holds local users and their password hashes, and then builds an access token listing the user's SID, group SIDs and privileges. Every file, registry key and service compares that token with its own access list.
+
+| Feature | What it does |
+|---|---|
+| UAC | Even an administrator works with a reduced token until a program asks for more and the user approves |
+| Group Policy | Pushes settings such as password rules and firewall settings to users and machines |
+| AppLocker | Allows only approved programs and scripts to run |
+| Microsoft Defender | Built-in antivirus; `Get-MpComputerStatus` reports its state |
+| Windows Update | Security patches; `Get-HotFix` lists installed ones |
+
+From outside the module, the attacker's view of the same pieces: dumping SAM hashes or `lsass.exe` memory (MITRE ATT&CK T1003), switching off security tools (T1562.001), getting past UAC (T1548.002), and adding programs to the registry keys that run at logon to survive a reboot (T1547.001).
 
 ## How it connects
 
