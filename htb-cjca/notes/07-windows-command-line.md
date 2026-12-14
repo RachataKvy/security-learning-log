@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 7 of 23 sections | Foundations | 2026-12-14 |
+| In progress, 8 of 23 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored.
 
 ## Key concepts (my words)
 
@@ -169,6 +169,31 @@ Three smaller tools work on what you find. `comp` compares two files byte by byt
 | Are two files identical | `comp a.bin b.bin` | `cmp a.bin b.bin` |
 | What changed between two files | `fc /N old.ini new.ini` | `diff old.ini new.ini` |
 | Sorted, no duplicates | `sort /unique names.txt` | `sort -u names.txt` |
+
+### Environment variables (section 8)
+
+Environment variables are named values that Windows and programs read to find things: where Windows is installed, which folders hold programs, who is logged in, where temporary files go. CMD reads one by wrapping the name in percent signs, as in `echo %USERPROFILE%`. Names ignore case.
+
+The module groups variables by how far they reach, and separately by where they are stored. Storage comes in three kinds. Machine variables live in the HKLM part of the registry, apply to every user and need an admin to change. User variables live under HKCU and follow one account. Process variables exist only in memory for one running program and whatever it starts, and they disappear when it closes.
+
+```mermaid
+flowchart LR
+    M["Machine<br/>all users, admin to change"] --> P["A new shell gets<br/>a copy of both"]
+    U["User<br/>one account"] --> P
+    P --> C["Programs it starts<br/>inherit the copy"]
+```
+
+`set` lists every variable in the current shell, and `set NAME=value` changes one for that window only. `setx NAME value` saves it to the registry, but the window you typed it in keeps the old value; only new windows pick it up. Adding `/m` targets the machine level. `setx` also cuts values at 1024 characters. That makes it a bad way to extend a long PATH, which is better edited in the System Properties dialog or with PowerShell.
+
+From a security point of view, a single `set` shows the user, the domain, the logon server and every profile path, and sometimes a secret that someone stored in a variable. PATH matters too. If a folder early in PATH is writable by a normal user, a program launched by name could pick up a planted file first.
+
+| Job | CMD | PowerShell | Linux |
+|---|---|---|---|
+| Read one | `echo %TEMP%` | `$env:TEMP` | `echo $TMPDIR` |
+| List all | `set` | `Get-ChildItem Env:` | `env` |
+| Set for this session | `set PROJ=alpha` | `$env:PROJ = "alpha"` | `export PROJ=alpha` |
+| Set for good | `setx PROJ alpha` | `[Environment]::SetEnvironmentVariable("PROJ","alpha","User")` | line in `~/.bashrc` |
+| Remove for this session | `set PROJ=` | `Remove-Item Env:PROJ` | `unset PROJ` |
 
 ## How it connects
 
