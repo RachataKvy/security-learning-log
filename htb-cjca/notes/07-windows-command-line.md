@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 9 of 23 sections | Foundations | 2026-12-14 |
+| In progress, 10 of 23 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks.
 
 ## Key concepts (my words)
 
@@ -222,6 +222,28 @@ The states and start types are worth knowing by name. A running service moves th
 | One service's status | `Get-Service Spooler` | `systemctl status cups` |
 | Stop / start | `Stop-Service Spooler` / `Start-Service Spooler` | `systemctl stop cups` / `systemctl start cups` |
 | Don't start at boot | `Set-Service Spooler -StartupType Disabled` | `systemctl disable cups` |
+
+### Scheduled tasks (section 10)
+
+A scheduled task is a job that the Task Scheduler service runs for you when a trigger fires. Admins use them for backups, updates and clean-up. Each task has three parts. The trigger says when it runs. The action says what program or script it starts. The principal says which account it runs as.
+
+```mermaid
+flowchart LR
+    T["Trigger<br/>time, start-up, idle, event"] --> S["Task Scheduler"]
+    S --> A["Action<br/>program or script"]
+    P["Principal<br/>account it runs as"] --> A
+```
+
+`schtasks` is the command-line tool and `taskschd.msc` is the GUI. Tasks are organised in folders, much like files, so a task's full name includes its folder path. The verbose list view shows the program each task starts, the account it runs as, the next run time and the result of the last run, where 0 means success. That makes it a quick way to see what a host does on its own.
+
+From the defending side, tasks that start scripts from folders any user can write to, or that appeared recently without a change request, deserve a closer look. Windows can log task creation in the Security log when auditing is enabled, and the Task Scheduler has its own operational log.
+
+| Job | Windows | Linux |
+|---|---|---|
+| List jobs | `schtasks /query /fo LIST /v` | `crontab -l`, `systemctl list-timers` |
+| Daily job at 02:00 | `schtasks /create /tn "Cleanup" /tr "C:\scripts\cleanup.bat" /sc daily /st 02:00` | `0 2 * * * /opt/scripts/cleanup.sh` in crontab |
+| Run once now | `schtasks /run /tn "Cleanup"` | run the script directly |
+| Remove | `schtasks /delete /tn "Cleanup" /f` | delete the crontab line |
 
 ## How it connects
 
