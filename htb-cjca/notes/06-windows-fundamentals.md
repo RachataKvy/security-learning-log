@@ -20,7 +20,7 @@ PowerShell can read this from WMI (Windows Management Instrumentation), the syst
 Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber
 ```
 
-`systeminfo` and `ver` give the same facts from a normal command prompt.
+`ver` gives the version from a normal command prompt too.
 
 ### Local and remote access (section 1)
 

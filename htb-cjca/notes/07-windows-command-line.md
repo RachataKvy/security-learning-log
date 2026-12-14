@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 5 of 23 sections | Foundations | 2026-12-14 |
+| In progress, 6 of 23 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details.
 
 ## Key concepts (my words)
 
@@ -110,6 +110,35 @@ The operators carry over from Linux with small differences. `>` overwrites and `
 | `move a.txt archive\` | `mv a.txt archive/` |
 | `del /F notes.txt` | `rm -f notes.txt` |
 | `robocopy src dst /MIR` | `rsync -a --delete src/ dst/` |
+
+### Gathering system information (section 6)
+
+After getting a shell, the first job is enumeration: collecting facts about the host before deciding anything. The module sorts those facts into four groups, and I found it easiest to remember them as a map.
+
+```mermaid
+flowchart LR
+    H["Host enumeration"] --> G["General system<br/>name, OS, version, patches"]
+    H --> N["Networking<br/>addresses, interfaces, subnets,<br/>DNS, neighbours, shares, firewall"]
+    H --> D["Domain<br/>domain or workgroup, logon server"]
+    H --> U["Users<br/>accounts, groups, environment,<br/>tasks, services, security tools"]
+```
+
+Three questions keep the work focused. What can I learn about this host? What other systems does it talk to? Which accounts do I have, and what can they reach? A command that answers none of them can usually wait. Each extra command is also one more entry in someone's logs.
+
+General system facts come from a single built-in that prints a long summary of the machine. The patch list and OS build in that summary matter most, because a missing update can mean a known way to escalate. The domain line separates a standalone workgroup machine from one joined to Active Directory.
+
+For the network side, `ipconfig /all` adds DNS servers and the DNS suffix to the basic address view, and the suffix often gives away the domain name. `arp -a` lists machines the host has talked to recently. `route print` shows which subnets are reachable. A host with two adapters on different subnets is worth noting, since it may be the only way into the second network.
+
+For the user side, `whoami /priv` and `whoami /groups` show what the current token can do and which groups it belongs to. A privilege marked "Disabled" is still held by the account. `net user` and `net localgroup administrators` show the other accounts and who has admin rights. Running tasks, scheduled tasks and services, including any antivirus, finish the picture.
+
+One practical point from outside the module: endpoint detection tools watch for bursts of `net` commands, so a couple of broad commands are quieter than many narrow ones.
+
+| Group | CMD examples | PowerShell | Linux |
+|---|---|---|---|
+| Networking | `ipconfig /all`, `arp -a`, `route print` | `Get-NetIPConfiguration`, `Get-NetNeighbor` | `ip a`, `ip neigh`, `ip route` |
+| Domain | `echo %USERDOMAIN%`, `echo %LOGONSERVER%` | `$env:USERDOMAIN` | `realm list` |
+| Users | `whoami /priv`, `net localgroup administrators` | `Get-LocalGroupMember Administrators` | `id`, `sudo -l` |
+| Tasks and services | `tasklist /svc`, `schtasks /query`, `sc query` | `Get-Process`, `Get-ScheduledTask`, `Get-Service` | `ps aux`, `crontab -l`, `systemctl` |
 
 ## How it connects
 
