@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 8 of 15 sections | Foundations | 2026-12-13 |
+| In progress, 9 of 15 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy.
 
 ## Key concepts (my words)
 
@@ -281,6 +281,41 @@ Non-interactive work runs under three built-in accounts, the same ones that appe
 `whoami /all` shows who you are and which privileges you hold, and `query user` lists who is logged on, including whether each session is at the console or over RDP.
 
 Each logon also gets a type number in the Security log, which I added from outside the module because it's what defenders actually filter on. Type 2 is at the keyboard, 3 is over the network (an SMB share, say), 5 is a service starting, and 10 is Remote Desktop. Failed type 3 logons in bulk, or a type 10 logon at an odd hour, are typical alerts. On the attacking side, the usual goal of Windows privilege escalation is to get code running as SYSTEM, often through a weak service.
+
+### Working with Windows: GUI, RDP, CMD and PowerShell (section 9)
+
+You can drive Windows three ways. The GUI is the desktop, Settings and the admin consoles. Remote Desktop gives you that same desktop over the network on TCP 3389, which from Linux means `xfreerdp` (section 1). The command line is where repeatable work happens, and it comes in two flavours.
+
+| | CMD | PowerShell |
+|---|---|---|
+| Program | `cmd.exe` | `powershell.exe` (5.1) or `pwsh.exe` (7) |
+| What flows between commands | Text | .NET objects with properties |
+| Own commands | Built-ins such as `dir`, `cd`, `type` | Cmdlets, functions and aliases |
+| Help | `command /?` | `Get-Help <cmdlet> -Examples` |
+| Script files | `.bat`, `.cmd` | `.ps1` |
+
+Both can run the usual `.exe` tools such as `ipconfig` and `netstat`.
+
+PowerShell commands are called cmdlets and are named verb then noun: `Get-Process`, `Get-Service`, `Set-Location`. Because the verbs come from a fixed list, you can often guess a name and confirm it with `Get-Command *service*`. Objects make filtering easy. `Get-Process | Sort-Object CPU -Descending | Select-Object -First 5` sorts on a real CPU property instead of cutting columns out of text.
+
+An alias is a second name for a command, there so old habits still work. `ls` and `dir` both run `Get-ChildItem`, `cat` runs `Get-Content` and `cd` runs `Set-Location`. `Get-Alias` lists them, `Get-Alias -Definition Get-ChildItem` shows every alias for one command, and `Set-Alias -Name np -Value notepad.exe` makes a new one that lasts until the window closes. On a machine you don't know, the alias list is worth a look, since a planted alias can make a familiar name run something else. One old trap: in Windows PowerShell 5.1, `sc` is an alias for `Set-Content`, so the service tool from section 6 has to be typed as `sc.exe`.
+
+Scripts run with `.\script.ps1`; PowerShell won't run a script from the current folder by its bare name. Dot-sourcing (`. .\script.ps1`) keeps its functions and variables loaded afterwards.
+
+Whether a script may run at all is decided by the execution policy:
+
+| Policy | Scripts that run |
+|---|---|
+| Restricted | None, typed commands only. Default on Windows desktops |
+| AllSigned | Only signed scripts |
+| RemoteSigned | Local scripts, plus downloaded scripts that are signed. Default on Windows Server |
+| Unrestricted | All, with a warning for downloaded ones |
+| Bypass | All, no warnings |
+| Undefined | Nothing set here, so the next scope decides |
+
+The policy can be set at five scopes, and the first one that isn't Undefined wins, in this order: MachinePolicy and UserPolicy (both from Group Policy), Process (this window only), CurrentUser, LocalMachine. Plain `Get-ExecutionPolicy` shows only the winner, while `Get-ExecutionPolicy -List` shows every scope. `Set-ExecutionPolicy Bypass -Scope Process` changes it for the current window and leaves the machine alone.
+
+Microsoft is clear that the execution policy is a guard against running scripts by accident and does not protect anything. Pasting the code into the console or starting PowerShell with `-ExecutionPolicy Bypass` gets around it. What does help defenders is PowerShell logging: script block logging writes event 4104, which is one of the most useful sources for a SOC. I added that last point from outside the module.
 
 ## How it connects
 
