@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 3 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 4 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`.
 
 ## Key concepts (my words)
 
@@ -71,6 +71,26 @@ List information about the FILEs (the current directory by default).
 One surprise from that run: the plain `debian:13` image doesn't include the program that reads Linux's full manuals until you install its package. I expected the manuals themselves to be stripped, as on some minimal images, but they were there the whole time.
 
 CMD also keeps a history of what you've typed in the current window. The arrow keys step through it, one function key pops it up as a list you can pick from, and `doskey /history` prints it as text. It's gone once the window closes.
+
+### Finding your way around (section 4)
+
+Navigation in CMD comes down to three questions: where am I, what's here, and what's underneath. The prompt already shows the current folder, and the module covers a command that prints it. `cd <path>` moves you. `cd ..` goes up one level and `cd \` jumps to the root of the drive. A full (absolute) path starts at a drive letter, as in `C:\Users\Public`. A relative path starts from wherever you are, as in `..\Public`.
+
+CMD keeps a separate current folder for each drive. So `cd D:\data` while you're on C: changes D:'s remembered folder but leaves you on C:. The `/d` switch, or typing `D:` first, actually moves you there. Paths with spaces need quotes, as in `cd "C:\Program Files"`.
+
+`dir` lists a folder. Its switches are worth learning: `/a` shows hidden and system files, `/s` walks into subfolders, and `/b` prints bare names, which suits scripts. `tree` draws the folder structure from where you are. It shows folders only unless you add a switch for files, and `tree /?` lists the switches. On a large drive the output scrolls past quickly, so piping it through `more` gives one screen at a time.
+
+From outside the module, the folders worth a look first on a Windows host are:
+
+| Folder | Why |
+|---|---|
+| `%USERPROFILE%` | The user's Desktop, Documents and Downloads |
+| `%APPDATA%` | Per-user application data, including browser profiles |
+| `%TEMP%` and `C:\Windows\Temp` | Writable by users, so tools and installer leftovers end up there |
+| `C:\Users\Public` | Readable and writable by every user |
+| `%ProgramFiles%` | Installed software and its versions |
+
+Coming from Linux, two habits will catch you out. CMD's `cd` with no argument doesn't take you home. And Windows `tree` hides files by default, while Linux `tree` shows them.
 
 ## How it connects
 

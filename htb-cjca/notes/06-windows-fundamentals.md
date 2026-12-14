@@ -67,7 +67,7 @@ To look around from the command line:
 |---|---|---|
 | `dir C:\Users /a` | `Get-ChildItem C:\Users -Force` | List a folder, hidden items included |
 | `dir /s /b *.log` | `Get-ChildItem -Recurse -Filter *.log` | Search every subfolder by name |
-| `tree C:\Users /f` | | Show the folder tree with the files in it. Without `/f` you only see folders |
+| `tree C:\Users` | | Show the folder tree. Folders only by default; `tree /?` shows the switch that adds files |
 | `type notes.txt` | `Get-Content notes.txt` | Print a file |
 
 A few things to watch for. Hidden folders such as `ProgramData` and `AppData` don't show up in a plain `dir`. Paths with spaces need quotes, as in `"C:\Program Files (x86)"`. In PowerShell `dir` is an alias for `Get-ChildItem`, so the cmd switch `/a` doesn't work there and `-Force` does the same job.
