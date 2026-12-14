@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 11 of 15 sections | Foundations | 2026-12-14 |
+| In progress, 12 of 15 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it; the Microsoft Management Console and its snap-ins.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it; the Microsoft Management Console and its snap-ins; running Linux on Windows with WSL.
 
 ## Key concepts (my words)
 
@@ -354,6 +354,24 @@ Windows ships ready-made consoles that open directly from Run. The ones I added 
 MMC runs with the rights of whoever opened it, so most snap-ins need it started as administrator.
 
 Also from outside the module: attackers misuse MMC in two known ways. Its COM object can run commands on a remote machine over DCOM (MITRE ATT&CK T1021.003), and a crafted `.msc` file opened by a victim can run code (T1218.014). Blocking `.msc` attachments and alerting on `mmc.exe` starting unusual programs cover both.
+
+### Windows Subsystem for Linux (section 12)
+
+WSL runs a real Linux distribution such as Ubuntu, Debian or Kali alongside Windows 10, Windows 11 or Windows Server 2019 and later. You don't have to manage a separate virtual machine or dual boot. The first version translated Linux system calls into Windows ones. WSL 2, the default now, runs an actual Linux kernel inside a small Hyper-V virtual machine, so almost everything works, Docker included.
+
+| Task | Command |
+|---|---|
+| Turn WSL on and install a distro | `wsl --install` (as admin, then reboot) |
+| List installed distros and their WSL version | `wsl -l -v` |
+| Open a Linux shell | `wsl` or `bash` |
+| Run one Linux command from PowerShell | `wsl uname -a` |
+| Stop everything | `wsl --shutdown` |
+
+The two sides can reach each other. Linux sees the Windows drives under `/mnt/c`, and Windows Explorer opens the Linux files at `\\wsl$\<distro>`. Windows programs run from Bash by their `.exe` name, and output pipes across, so `ipconfig.exe | grep IPv4` works inside WSL.
+
+Two practical traps I noted from outside the module. Scripts saved on Windows often carry CRLF line endings and fail in Bash with a `^M` error until they are converted. A server started inside WSL 2 isn't visible to the rest of the network by default, because WSL 2 sits behind its own NAT.
+
+Also from outside the module: an attacker who finds WSL on a machine can run Linux tools that Windows security software may not watch closely, and launching commands through `wsl.exe` or `bash.exe` can disguise what really ran (MITRE ATT&CK T1202).
 
 ## How it connects
 
