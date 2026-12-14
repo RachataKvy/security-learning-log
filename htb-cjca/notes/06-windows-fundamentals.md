@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 12 of 15 sections | Foundations | 2026-12-14 |
+| In progress, 13 of 15 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it; the Microsoft Management Console and its snap-ins; running Linux on Windows with WSL.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it; the Microsoft Management Console and its snap-ins; running Linux on Windows with WSL; the Server Core and Desktop Experience install options.
 
 ## Key concepts (my words)
 
@@ -372,6 +372,25 @@ The two sides can reach each other. Linux sees the Windows drives under `/mnt/c`
 Two practical traps I noted from outside the module. Scripts saved on Windows often carry CRLF line endings and fail in Bash with a `^M` error until they are converted. A server started inside WSL 2 isn't visible to the rest of the network by default, because WSL 2 sits behind its own NAT.
 
 Also from outside the module: an attacker who finds WSL on a machine can run Linux tools that Windows security software may not watch closely, and launching commands through `wsl.exe` or `bash.exe` can disguise what really ran (MITRE ATT&CK T1202).
+
+### Server Core and Desktop Experience (section 13)
+
+Windows Server installs in one of two forms. Desktop Experience is the full graphical version with a Start menu, Explorer and Server Manager. Server Core leaves the desktop out entirely. After logon you get a command prompt window and little else.
+
+The split follows a simple rule. Anything that runs in a console is on both versions, which covers the command prompt, PowerShell, the registry editor, Task Manager and Remote Desktop. The graphical admin tools are Desktop Experience only. That means MMC and all the `.msc` consoles from section 11, Server Manager, Control Panel, Explorer and the web browser.
+
+People pick Server Core because less installed software means a smaller attack surface, fewer updates and fewer reboots. Microsoft suggests it as the default for roles that support it, such as domain controllers, DNS servers and Hyper-V hosts. The cost is that every task needs the command line or a tool on another machine.
+
+The management tools below are background I added from outside the module.
+
+| Way to manage a Core server | How |
+|---|---|
+| `sconfig` | A text menu for the basics: name, domain, network, updates, Remote Desktop |
+| PowerShell | Everything else, locally or through `Enter-PSSession` |
+| MMC on another PC | Add a snap-in and point it at the server (section 11) |
+| Windows Admin Center | A browser-based admin tool from Microsoft |
+
+Since Server 2016 you can't convert between the two forms after installing, so the choice has to be made up front.
 
 ## How it connects
 
