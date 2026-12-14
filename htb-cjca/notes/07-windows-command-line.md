@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 8 of 23 sections | Foundations | 2026-12-14 |
+| In progress, 9 of 23 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services.
 
 ## Key concepts (my words)
 
@@ -194,6 +194,34 @@ From a security point of view, a single `set` shows the user, the domain, the lo
 | Set for this session | `set PROJ=alpha` | `$env:PROJ = "alpha"` | `export PROJ=alpha` |
 | Set for good | `setx PROJ alpha` | `[Environment]::SetEnvironmentVariable("PROJ","alpha","User")` | line in `~/.bashrc` |
 | Remove for this session | `set PROJ=` | `Remove-Item Env:PROJ` | `unset PROJ` |
+
+### Managing services (section 9)
+
+Services are background programs that Windows starts and supervises through the Service Control Manager, often under the SYSTEM account. My module 6 notes cover what they are. This section is about controlling them from the command line: listing them, reading their configuration, starting and stopping them, and changing how they start.
+
+```mermaid
+flowchart LR
+    L["List what runs"] --> R["Read one service's config<br/>program path, account, start type"]
+    R --> P{"Allowed to change it?"}
+    P -->|"yes"| C["Start, stop, disable,<br/>change its program"]
+    P -->|"no"| D["Access denied:<br/>note it and move on"]
+    C --> V["Query again to confirm"]
+```
+
+A service has two names. The short service name, like `Spooler`, is what command-line tools expect. The display name, like "Print Spooler", is what the Services console shows. Passing the display name to a tool that wants the short one gives a "service does not exist" error, which looks more serious than it is.
+
+Several commands list services, and each shows a different slice. `tasklist /svc` maps processes to the services inside them, which matters because many services share one `svchost.exe`. `net start` prints the display names of running services only. PowerShell's `Get-Service` comes later in the module.
+
+Stopping and reconfiguring services is where security comes in. Turning off a security product needs admin rights, and Defender usually refuses even then because of tamper protection. On the other side, a service whose program path or configuration a normal user can change is a well-known privilege escalation path. Whatever program the service points to runs with the service's account the next time it starts. Defenders watch for new services being created and for changes to existing ones for the same reason.
+
+The states and start types are worth knowing by name. A running service moves through "stop pending" to "stopped". Start types are automatic (at boot), manual (on demand) and disabled. Delayed automatic exists too.
+
+| Job | Windows (PowerShell) | Linux (systemd) |
+|---|---|---|
+| List services | `Get-Service` | `systemctl list-units --type=service` |
+| One service's status | `Get-Service Spooler` | `systemctl status cups` |
+| Stop / start | `Stop-Service Spooler` / `Start-Service Spooler` | `systemctl stop cups` / `systemctl start cups` |
+| Don't start at boot | `Set-Service Spooler -StartupType Disabled` | `systemctl disable cups` |
 
 ## How it connects
 
