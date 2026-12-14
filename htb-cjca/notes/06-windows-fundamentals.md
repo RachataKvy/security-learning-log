@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 14 of 15 sections | Foundations | 2026-12-14 |
+| In progress, 15 of 15 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it; the Microsoft Management Console and its snap-ins; running Linux on Windows with WSL; the Server Core and Desktop Experience install options; SIDs, SAM and LSA, UAC and the other built-in security features.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it; the Microsoft Management Console and its snap-ins; running Linux on Windows with WSL; the Server Core and Desktop Experience install options; SIDs, SAM and LSA, UAC and the other built-in security features; a closing skills assessment that sets up a department share.
 
 ## Key concepts (my words)
 
@@ -196,9 +196,9 @@ Every service carries three names, and tools show different ones:
 
 | Field | Example | Where it shows up |
 |---|---|---|
-| Name | `wuauserv` | `sc`, `Get-Service -Name`, the registry key |
-| DisplayName | Windows Update | `services.msc` |
-| Executable (`PathName`) | `C:\Windows\system32\svchost.exe -k netsvcs -p` | `sc qc`, `Win32_Service` |
+| Name | `Spooler` | `sc`, `Get-Service -Name`, the registry key |
+| DisplayName | Print Spooler | `services.msc` |
+| Executable (`PathName`) | `C:\Windows\System32\spoolsv.exe` | `sc qc`, `Win32_Service` |
 
 The tools I noted, written from documentation rather than run:
 
@@ -418,6 +418,14 @@ Logons go through the LSA, which runs as `lsass.exe`. For a local account it che
 | Windows Update | Security patches; `Get-HotFix` lists installed ones |
 
 From outside the module, the attacker's view of the same pieces: dumping SAM hashes or `lsass.exe` memory (MITRE ATT&CK T1003), switching off security tools (T1562.001), getting past UAC (T1548.002), and adding programs to the registry keys that run at logon to survive a reboot (T1547.001).
+
+### Skills assessment (section 15)
+
+The module ends with a hands-on task on a Windows machine that pulls together most of the earlier sections. I set up a department share the way an admin would. That meant a shared folder with a subfolder, a new local user, and a security group with the user in it. Then I gave the group its own share and NTFS permissions on both folders, in place of the defaults. Finally I read a service's details in PowerShell.
+
+The lesson I took from it is about inheritance. Permissions passed down from the parent folder can't be removed one by one. You first turn inheritance off and keep a copy of the inherited entries, and only then can you replace them with the ones you want. Two points from earlier sections mattered here too. Over the network, the stricter of the share permission and the NTFS permission is the one that applies. And a user only picks up a new group membership at their next logon.
+
+Everything I did through the GUI can also be scripted. That is background I added from outside the module: `New-LocalUser`, `New-LocalGroup` and `Add-LocalGroupMember` for the accounts, `New-SmbShare` and `Revoke-SmbShareAccess` for the share, and `icacls` with `/inheritance:d` and `/grant` for NTFS.
 
 ## How it connects
 
