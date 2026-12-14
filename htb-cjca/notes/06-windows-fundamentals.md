@@ -68,7 +68,7 @@ To look around from the command line:
 | `dir C:\Users /a` | `Get-ChildItem C:\Users -Force` | List a folder, hidden items included |
 | `dir /s /b *.log` | `Get-ChildItem -Recurse -Filter *.log` | Search every subfolder by name |
 | `tree C:\Users` | | Show the folder tree. Folders only by default; `tree /?` shows the switch that adds files |
-| `type notes.txt` | `Get-Content notes.txt` | Print a file |
+| `more notes.txt` | `Get-Content notes.txt` | Read a text file |
 
 A few things to watch for. Hidden folders such as `ProgramData` and `AppData` don't show up in a plain `dir`. Paths with spaces need quotes, as in `"C:\Program Files (x86)"`. In PowerShell `dir` is an alias for `Get-ChildItem`, so the cmd switch `/a` doesn't work there and `-Force` does the same job.
 
@@ -290,7 +290,7 @@ You can drive Windows three ways. The GUI is the desktop, Settings and the admin
 |---|---|---|
 | Program | `cmd.exe` | `powershell.exe` (5.1) or `pwsh.exe` (7) |
 | What flows between commands | Text | .NET objects with properties |
-| Own commands | Built-ins such as `dir`, `cd`, `type` | Cmdlets, functions and aliases |
+| Own commands | Built-ins such as `dir`, `cd`, `echo` | Cmdlets, functions and aliases |
 | Help | `command /?` | `Get-Help <cmdlet> -Examples` |
 | Script files | `.bat`, `.cmd` | `.ps1` |
 

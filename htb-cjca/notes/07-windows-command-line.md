@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 4 of 23 sections | Foundations | 2026-12-14 |
+| In progress, 5 of 23 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output.
 
 ## Key concepts (my words)
 
@@ -91,6 +91,25 @@ From outside the module, the folders worth a look first on a Windows host are:
 | `%ProgramFiles%` | Installed software and its versions |
 
 Coming from Linux, two habits will catch you out. CMD's `cd` with no argument doesn't take you home. And Windows `tree` hides files by default, while Linux `tree` shows them.
+
+### Files and folders (section 5)
+
+This section is about changing things on disk. Folders are made with `md` and removed with `rd`. `rd` refuses a folder that still has something in it until you add `/S`, and nothing deleted from the command line goes to the recycle bin. `move` relocates a folder or file. `ren` only renames, so changing folders needs `move`.
+
+Copying a whole folder tree takes one of two tools. `xcopy` is older and still shipped. `robocopy` is the one admins reach for: it retries on errors, keeps timestamps and can mirror a folder. Mirror mode also deletes files at the destination that aren't in the source, so a dry run that only lists what would change is worth doing first. In scripts, robocopy's exit codes are unusual: low numbers mean success with different amounts copied, and only 8 and above mean failure.
+
+For files, `more` pages through text one screen at a time, and the module shows another built-in that prints a whole file at once. `echo` with `>` writes a new file or overwrites an old one, and `>>` appends. `fsutil file createNew` makes an empty file of an exact size, which helps when testing upload limits. `copy` copies single files, and `del` deletes them. Read-only and hidden files need extra switches before `del` will touch them.
+
+The operators carry over from Linux with small differences. `>` overwrites and `>>` appends. `<` feeds a file in and `|` pipes output to the next command. `&` runs two commands one after the other, `&&` runs the second only if the first worked, and `||` runs it only if the first failed.
+
+| CMD | Linux equivalent |
+|---|---|
+| `ren draft.txt final.txt` | `mv draft.txt final.txt` |
+| `rd /S /Q old` | `rm -rf old` |
+| `copy a.txt b.txt` | `cp a.txt b.txt` |
+| `move a.txt archive\` | `mv a.txt archive/` |
+| `del /F notes.txt` | `rm -f notes.txt` |
+| `robocopy src dst /MIR` | `rsync -a --delete src/ dst/` |
 
 ## How it connects
 
