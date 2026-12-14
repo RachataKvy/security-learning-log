@@ -2,7 +2,7 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 4 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 4 of 23 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
