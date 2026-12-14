@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 9 of 15 sections | Foundations | 2026-12-14 |
+| In progress, 10 of 15 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it.
 
 ## Key concepts (my words)
 
@@ -316,6 +316,25 @@ Whether a script may run at all is decided by the execution policy:
 The policy can be set at five scopes, and the first one that isn't Undefined wins, in this order: MachinePolicy and UserPolicy (both from Group Policy), Process (this window only), CurrentUser, LocalMachine. Plain `Get-ExecutionPolicy` shows only the winner, while `Get-ExecutionPolicy -List` shows every scope. `Set-ExecutionPolicy Bypass -Scope Process` changes it for the current window and leaves the machine alone.
 
 Microsoft is clear that the execution policy is a guard against running scripts by accident and does not protect anything. Pasting the code into the console or starting PowerShell with `-ExecutionPolicy Bypass` gets around it. What does help defenders is PowerShell logging: script block logging writes event 4104, which is one of the most useful sources for a SOC. I added that last point from outside the module.
+
+### WMI, Windows Management Instrumentation (section 10)
+
+Section 1 used WMI once to read the Windows version. This section is about WMI itself. It is the system Windows uses to describe and manage the whole machine, including hardware, the OS, processes, services and users. It works the same against the local computer or a remote one. It follows an industry standard called CIM.
+
+| Part | Role |
+|---|---|
+| The WMI service (`Winmgmt`) | Runs WMI and answers queries |
+| Providers | Small libraries that collect data from one kind of thing, such as disks or services |
+| Classes | The shape of the data, for example `Win32_OperatingSystem`, `Win32_Process`, `Win32_BIOS` |
+| Namespaces | Groups of classes; most everyday classes live in `root\cimv2` |
+| Methods | Actions a class offers, such as creating a process or starting a service |
+| Repository | The database on disk where WMI keeps its definitions |
+
+There are three ways to ask WMI something. The oldest is `wmic`, a command-line tool that Microsoft has deprecated and switched off by default on newer Windows 11 builds, though many servers still have it. `Get-WmiObject` exists only in Windows PowerShell 5.1. `Get-CimInstance` is the current cmdlet and works in PowerShell 7 too. For example, `wmic computersystem get Name,Model` and `Get-CimInstance Win32_ComputerSystem | Select-Object Name,Model` return the same two fields. Adding `/node:<host>` to `wmic`, or `-ComputerName` to the cmdlets, sends the query to another machine.
+
+One detail caught my attention: Windows has two different "serial numbers". The `SerialNumber` on `Win32_OperatingSystem` is the Windows product ID. The one on `Win32_BIOS` is the hardware serial burned into the firmware. They answer different questions, so it pays to check which class a query reads.
+
+From outside the module: because WMI can start a process on another computer with just a valid login, attackers use it to move between machines (MITRE ATT&CK T1047). They also use WMI event subscriptions to relaunch their code whenever something happens on the system (T1546.003). Defenders watch for programs started by `wmiprvse.exe`, the process that serves WMI requests, and for the WMI events Sysmon records.
 
 ## How it connects
 
