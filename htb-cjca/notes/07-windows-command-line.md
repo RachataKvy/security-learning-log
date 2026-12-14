@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 1 of 23 sections | Foundations | 2026-12-14 |
+| In progress, 2 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history.
 
 ## Key concepts (my words)
 
@@ -28,6 +28,27 @@ exit code: 255
 ```
 
 `ssh-keygen -R <address>` removes the stale key and the next login works. On a real network that same warning is what a man-in-the-middle looks like, so it should be checked before being cleared.
+
+### Command Prompt basics (section 2)
+
+CMD is Windows' default command interpreter. You can open it at the machine from the Run box, the Start menu, or by typing `cmd` into Explorer's address bar, which starts it in that folder. Remotely, you can reach it through SSH, WinRM or PsExec. Telnet also works but sends everything, passwords included, as plain text. `where cmd` and `echo %ComSpec%` both print where the program itself lives.
+
+The prompt shows the current drive and folder, and a session normally starts in the user's profile folder. An elevated window says "Administrator" in its title bar.
+
+There are two kinds of commands, and the error message for a typo names both: "not recognized as an internal or external command". Internal commands such as `dir`, `cd`, `echo` and `cls` are built into `cmd.exe`. External ones such as `ipconfig`, `whoami` and `ping` are separate programs that CMD finds through the `PATH` variable. That split also explains the help system. `help` lists only the internal commands, so `help ipconfig` gets nowhere, while `ipconfig /?` works for any program.
+
+| Key or command | Does |
+|---|---|
+| Up and down arrows | Step through earlier commands |
+| F7 | Show this window's command history as a list |
+| `doskey /history` | Print the same history |
+| Tab | Complete a file or folder name |
+| Ctrl+C | Stop the running command |
+| `cls` | Clear the screen |
+
+CMD's history lasts only as long as the window, unlike PowerShell, which keeps a history file on disk.
+
+From outside the module: an old recovery trick, also used by attackers, swaps the Sticky Keys or Ease of Access program for a copy of CMD while Windows is offline. Pressing Shift five times at the logon screen then opens a command prompt running as SYSTEM, with no password (MITRE ATT&CK T1546.008). Full-disk encryption such as BitLocker blocks it, because the offline disk can't be edited.
 
 ## How it connects
 
