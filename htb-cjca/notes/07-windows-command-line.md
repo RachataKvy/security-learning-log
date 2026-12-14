@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 2 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 3 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents.
 
 ## Key concepts (my words)
 
@@ -35,12 +35,12 @@ CMD is Windows' default command interpreter. You can open it at the machine from
 
 The prompt shows the current drive and folder, and a session normally starts in the user's profile folder. An elevated window says "Administrator" in its title bar.
 
-There are two kinds of commands, and the error message for a typo names both: "not recognized as an internal or external command". Internal commands such as `dir`, `cd`, `echo` and `cls` are built into `cmd.exe`. External ones such as `ipconfig`, `whoami` and `ping` are separate programs that CMD finds through the `PATH` variable. That split also explains the help system. `help` lists only the internal commands, so `help ipconfig` gets nowhere, while `ipconfig /?` works for any program.
+There are two kinds of commands, and the error message for a typo names both: "not recognized as an internal or external command". Internal commands such as `dir`, `cd`, `echo` and `cls` are built into `cmd.exe`. External ones such as `netstat`, `whoami` and `ping` are separate programs that CMD finds through the `PATH` variable. That split also explains the help system. `help` lists only the internal commands, so asking it about an external program gets nowhere, while the program's own `/?` switch works for anything.
 
 | Key or command | Does |
 |---|---|
 | Up and down arrows | Step through earlier commands |
-| F7 | Show this window's command history as a list |
+| Function keys | Show or repeat this window's history (section 3) |
 | `doskey /history` | Print the same history |
 | Tab | Complete a file or folder name |
 | Ctrl+C | Stop the running command |
@@ -49,6 +49,28 @@ There are two kinds of commands, and the error message for a typo names both: "n
 CMD's history lasts only as long as the window, unlike PowerShell, which keeps a history file on disk.
 
 From outside the module: an old recovery trick, also used by attackers, swaps the Sticky Keys or Ease of Access program for a copy of CMD while Windows is offline. Pressing Shift five times at the logon screen then opens a command prompt running as SYSTEM, with no password (MITRE ATT&CK T1546.008). Full-disk encryption such as BitLocker blocks it, because the offline disk can't be edited.
+
+### Getting help (section 3)
+
+Section 2 covered the mechanics of CMD's help. This section is about working out where to look. A shell's built-in commands document themselves through the shell's own help command. Separate programs answer to a switch on their own command line, which in CMD is `/?`, so `netstat /?` prints netstat's options. For anything longer, Microsoft's online "Windows commands" reference has the full write-up.
+
+Linux follows the same pattern, which made the CMD side easier to remember. I checked it in a Debian container. Bash also has a `help` command that covers only its built-ins, and `cd` is one of them:
+
+```shell-session
+$ type cd ls
+cd is a shell builtin
+ls is hashed (/usr/bin/ls)
+$ help cd | head -2
+cd: cd [-L|[-P [-e]] [-@]] [dir]
+    Change the shell working directory.
+$ ls --help | head -2
+Usage: ls [OPTION]... [FILE]...
+List information about the FILEs (the current directory by default).
+```
+
+One surprise from that run: the plain `debian:13` image doesn't include the program that reads Linux's full manuals until you install its package. I expected the manuals themselves to be stripped, as on some minimal images, but they were there the whole time.
+
+CMD also keeps a history of what you've typed in the current window. The arrow keys step through it, one function key pops it up as a list you can pick from, and `doskey /history` prints it as text. It's gone once the window closes.
 
 ## How it connects
 
