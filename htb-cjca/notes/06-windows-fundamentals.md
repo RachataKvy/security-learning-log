@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 10 of 15 sections | Foundations | 2026-12-14 |
+| In progress, 11 of 15 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it; the Microsoft Management Console and its snap-ins.
 
 ## Key concepts (my words)
 
@@ -335,6 +335,25 @@ There are three ways to ask WMI something. The oldest is `wmic`, a command-line 
 One detail caught my attention: Windows has two different "serial numbers". The `SerialNumber` on `Win32_OperatingSystem` is the Windows product ID. The one on `Win32_BIOS` is the hardware serial burned into the firmware. They answer different questions, so it pays to check which class a query reads.
 
 From outside the module: because WMI can start a process on another computer with just a valid login, attackers use it to move between machines (MITRE ATT&CK T1047). They also use WMI event subscriptions to relaunch their code whenever something happens on the system (T1546.003). Defenders watch for programs started by `wmiprvse.exe`, the process that serves WMI requests, and for the WMI events Sysmon records.
+
+### The Microsoft Management Console (section 11)
+
+The MMC (`mmc.exe`) starts as an empty window that you fill with admin tools called snap-ins. Many of the Windows admin screens from earlier sections are snap-ins underneath, including Services, Event Viewer, Disk Management, Local Users and Groups and Certificates. You add them through File, then Add/Remove Snap-in (Ctrl+M). Many snap-ins ask whether to manage the local computer or another one on the network, so a single console can look after several machines. Saving the window gives a `.msc` file that reopens with the same tools.
+
+Windows ships ready-made consoles that open directly from Run. The ones I added to my notes from outside the module:
+
+| Console | Opens |
+|---|---|
+| `compmgmt.msc` | Computer Management, which bundles services, event logs, shares, local users and disks in one window |
+| `services.msc` | Services |
+| `eventvwr.msc` | Event Viewer |
+| `lusrmgr.msc` | Local Users and Groups (not on Home editions) |
+| `taskschd.msc` | Task Scheduler |
+| `certlm.msc` | The machine's certificate store |
+
+MMC runs with the rights of whoever opened it, so most snap-ins need it started as administrator.
+
+Also from outside the module: attackers misuse MMC in two known ways. Its COM object can run commands on a remote machine over DCOM (MITRE ATT&CK T1021.003), and a crafted `.msc` file opened by a victim can run code (T1218.014). Blocking `.msc` attachments and alerting on `mmc.exe` starting unusual programs cover both.
 
 ## How it connects
 
