@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 6 of 23 sections | Foundations | 2026-12-14 |
+| In progress, 7 of 23 sections | Foundations | 2026-12-14 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them.
 
 ## Key concepts (my words)
 
@@ -139,6 +139,36 @@ One practical point from outside the module: endpoint detection tools watch for 
 | Domain | `echo %USERDOMAIN%`, `echo %LOGONSERVER%` | `$env:USERDOMAIN` | `realm list` |
 | Users | `whoami /priv`, `net localgroup administrators` | `Get-LocalGroupMember Administrators` | `id`, `sudo -l` |
 | Tasks and services | `tasklist /svc`, `schtasks /query`, `sc query` | `Get-Process`, `Get-ScheduledTask`, `Get-Service` | `ps aux`, `crontab -l`, `systemctl` |
+
+### Finding files (section 7)
+
+Searching splits into two jobs. Sometimes you know a file's name or extension and need its location. Other times you know a word that should be inside it, such as a username or "password", and need the file that holds it.
+
+```mermaid
+flowchart LR
+    K{"What do I know?"} -->|"name or extension"| N["Search by name<br/>where, dir /s /b"]
+    K -->|"text inside"| T["Search by content<br/>find, plus a regex tool"]
+    N --> F["Candidate files"]
+    T --> F
+    F --> C["Compare or sort<br/>comp, fc, sort"]
+```
+
+`where` looks for a program in the current folder and in every folder listed in `%PATH%`, which is how CMD decides what runs when you type a name. It also has a switch for walking a whole folder tree, and it accepts wildcards: `*` stands for any run of characters and `?` for exactly one. `dir /s /b *.log` from section 4 does a similar job and prints full paths.
+
+CMD's `find` searches text inside files, which is different from Linux `find`. It wants the search string in double quotes and has the usual switches for ignoring case, counting matches, numbering lines and inverting the match. It also works on piped output, so `tasklist | find /I "chrome"` filters a long list down to one program. When a plain string is not enough, the module shows a second built-in that takes regular expressions and can search subfolders. Its regex support is small: character classes, `.`, `*`, and line anchors work, while `+`, `{n}` and alternation do not. Separating words with a space means "any of these". PowerShell's `Select-String` covers the rest.
+
+Recursive searches across a whole drive produce a lot of "Access is denied" noise from folders the user can't read. Adding `2>nul` hides those errors so the real matches stand out.
+
+Three smaller tools work on what you find. `comp` compares two files byte by byte, which answers "are these identical?". `fc` compares them line by line and prints the lines that differ, much like `diff`. `sort` orders lines and can drop duplicates.
+
+| Job | CMD | Linux |
+|---|---|---|
+| Where does a program live | `where python` | `which python` |
+| Text in one file | `find /I "timeout" app.config` | `grep -iF "timeout" app.config` |
+| Hide permission errors | `2>nul` | `2>/dev/null` |
+| Are two files identical | `comp a.bin b.bin` | `cmp a.bin b.bin` |
+| What changed between two files | `fc /N old.ini new.ini` | `diff old.ini new.ini` |
+| Sorted, no duplicates | `sort /unique names.txt` | `sort -u names.txt` |
 
 ## How it connects
 
