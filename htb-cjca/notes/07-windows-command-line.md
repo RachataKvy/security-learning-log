@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 18 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 19 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM; reading and changing the registry from PowerShell; reading and filtering the Windows event logs.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM; reading and changing the registry from PowerShell; reading and filtering the Windows event logs; Windows network protocols, the networking cmdlets and remote management.
 
 ## Key concepts (my words)
 
@@ -527,6 +527,58 @@ In PowerShell the tool is `Get-WinEvent`. The older `Get-EventLog` only reads th
 Reading the Security log needs an elevated window or membership in the Event Log Readers group. When nothing matches, `Get-WinEvent` raises an error rather than returning an empty result, so scripts add `-ErrorAction SilentlyContinue`. A failed logon event is stored at the Information level, because the failure is marked as an audit keyword and the level stays the same.
 
 For defenders, a handful of IDs cover a lot of ground: 4624 and 4625 for logons, 4688 for new processes, 4720 for new accounts, 7045 for new services, 4104 for PowerShell script blocks and 1102 for a cleared Security log. Clearing logs to hide activity is MITRE ATT&CK T1070.001, and the clear itself is logged. On Linux, `journalctl` with `-u`, `-p` and `--since` does the same filtering on the systemd journal.
+
+These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
+
+### Networking from the command line (section 19)
+
+A Windows network runs on a familiar set of protocols, and knowing their ports is most of what you need to read a scan of a Windows host.
+
+| Protocol | Used for | Port |
+|---|---|---|
+| SMB | File and printer sharing, authentication between hosts | TCP 445 |
+| NetBIOS name service | Old fallback name lookup | UDP 137 |
+| LLMNR | Fallback name lookup on the local link | UDP 5355 |
+| DNS | Names to addresses | 53 |
+| LDAP | Querying a directory such as Active Directory | 389, 636 |
+| Kerberos | Ticket based domain authentication | 88 |
+| HTTP and HTTPS | Web traffic | 80, 443 |
+| WinRM | Remote management and PowerShell remoting | 5985, 5986 |
+| RDP | Remote desktop | 3389 |
+| SSH | Encrypted shell and file transfer | 22 |
+
+The two fallback lookups are the part attackers care about. When DNS can't resolve a name, Windows asks the whole local network, and any machine can answer. A tool that answers first receives the client's NTLM authentication, which can then be cracked or relayed (MITRE ATT&CK T1557.001). Turning off LLMNR and NetBIOS over TCP/IP by Group Policy closes that gap.
+
+```mermaid
+flowchart TD
+    C["Client looks up a name"] --> D{"DNS answers?"}
+    D -->|"yes"| OK["Connects to the real host"]
+    D -->|"no"| B["Asks the local network by multicast or broadcast"]
+    B --> R["Any host can reply, including an attacker"]
+```
+
+PowerShell's networking cmdlets come from the `NetTCPIP` and `NetAdapter` modules and replace the older `ipconfig`, `arp`, `route` and `netsh` tools. They share nouns such as `NetAdapter`, `NetIPInterface`, `NetRoute` and `NetNeighbor`, so `Get-Command -Module NetTCPIP` is a quick way to see them all.
+
+| Job | Example |
+|---|---|
+| Adapter status and MAC | `Get-NetAdapter` |
+| Address, gateway and DNS in one view | `Get-NetIPConfiguration` |
+| ARP cache | `Get-NetNeighbor -AddressFamily IPv4` |
+| Route table | `Get-NetRoute -AddressFamily IPv4` |
+| Test one TCP port | `Test-NetConnection 203.0.113.10 -Port 445` |
+| Listening ports | `Get-NetTCPConnection -State Listen` |
+| Bounce an adapter | `Restart-NetAdapter -Name Ethernet0` |
+
+Changing an address follows a set order: turn DHCP off with `Set-NetIPInterface`, add the static address with `New-NetIPAddress`, then set DNS with `Set-DnsClientServerAddress`. Doing this on the adapter you are connected through cuts your own session. `Test-NetConnection` can report a failed ping while the port test succeeds, since many hosts block ICMP.
+
+For remote management, PowerShell remoting runs over WinRM. Once it is set up on the target, `Test-WSMan` confirms the listener, and `Enter-PSSession` opens a remote prompt. Outside a domain, or when connecting by IP address, authentication falls back to NTLM and the client has to list the target in its `TrustedHosts` setting. Windows can also run an OpenSSH server as an optional feature.
+
+| PowerShell | Linux |
+|---|---|
+| `Get-NetNeighbor` | `ip neigh` |
+| `Get-NetRoute` | `ip route` |
+| `Test-NetConnection host -Port 22` | `nc -zv host 22` |
+| `Get-NetTCPConnection -State Listen` | `ss -tlnp` |
 
 These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
 
