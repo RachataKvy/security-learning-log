@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 10 of 23 sections | Foundations | 2026-12-14 |
+| In progress, 11 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history.
 
 ## Key concepts (my words)
 
@@ -244,6 +244,46 @@ From the defending side, tasks that start scripts from folders any user can writ
 | Daily job at 02:00 | `schtasks /create /tn "Cleanup" /tr "C:\scripts\cleanup.bat" /sc daily /st 02:00` | `0 2 * * * /opt/scripts/cleanup.sh` in crontab |
 | Run once now | `schtasks /run /tn "Cleanup"` | run the script directly |
 | Remove | `schtasks /delete /tn "Cleanup" /f` | delete the crontab line |
+
+### CMD and PowerShell compared (section 11)
+
+This section starts the PowerShell half of the module. Both shells take commands, but CMD passes plain text from one command to the next, while PowerShell passes .NET objects. An object keeps its fields (properties) such as a file's size or a service's status, so you can filter and sort on them directly instead of cutting text by column.
+
+```mermaid
+flowchart LR
+    subgraph CMD["CMD: text"]
+        C1["dir"] -->|"lines of text"| C2["findstr"]
+    end
+    subgraph PS["PowerShell: objects"]
+        P1["Get-ChildItem"] -->|"file objects"| P2["Where-Object Length -gt 1MB"]
+        P2 --> P3["Select-Object Name, Length"]
+    end
+```
+
+| | CMD | PowerShell |
+|---|---|---|
+| Data between commands | Text | .NET objects |
+| Command names | Short tools such as `dir` and `sc` | Cmdlets named Verb-Noun, such as `Get-ChildItem` |
+| Runs the other shell's commands | Needs `powershell <cmdlet>` | Most CMD commands work as they are |
+| Scripts | `.bat` and `.cmd` files | `.ps1` scripts, functions and modules |
+| History | Lost when the window closes | Session history plus a per-user history file |
+
+PowerShell's help system is the `Get-Help` cmdlet. `Get-Help Get-ChildItem -Examples` shows only the examples, `-Full` shows everything, and `-Online` opens Microsoft's page in a browser. Windows ships with partial help, so a short help page usually means `Update-Help` hasn't been run yet. `Get-Command -Verb Get` or `Get-Command -Noun Service` finds cmdlets when you only remember part of a name.
+
+Cmdlet names are not case-sensitive and Tab completes them. Most common cmdlets have aliases that match older habits, so `dir` and `ls` both run `Get-ChildItem` on Windows and `cat` runs `Get-Content`. `Get-Alias` lists them and `Set-Alias` adds one for the current window.
+
+| Cmdlet | Familiar alias | Does |
+|---|---|---|
+| `Set-Location C:\Temp` | `cd` | Changes folder |
+| `Get-ChildItem -Force` | `dir`, `ls` | Lists files, including hidden ones |
+| `Get-Content notes.txt` | `cat`, `type` | Prints a file |
+| `Get-Command -Noun Service` | `gcm` | Finds cmdlets by name part |
+| `Get-History` | `h` | Shows this session's commands |
+| `Clear-Host` | `cls` | Clears the screen |
+
+The PSReadLine module, which handles typing in the PowerShell console, also saves every command to a history file in the user's profile. `(Get-PSReadLineOption).HistorySavePath` shows where it is. For a defender that file is a record of what was typed. It can also hold a password someone typed on the command line, which makes it worth checking on a host you are assessing. PSReadLine also gives the console shortcuts such as Ctrl+R to search history, Ctrl+L to clear the screen and Tab to cycle through completions.
+
+My Linux lab couldn't run PowerShell for this section, so the examples above come from Microsoft's documentation and were not run by me.
 
 ## How it connects
 
