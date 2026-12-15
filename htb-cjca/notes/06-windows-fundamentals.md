@@ -6,7 +6,7 @@
 
 ## Sections
 
-Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir`, `tree` and `Get-Content`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it; the Microsoft Management Console and its snap-ins; running Linux on Windows with WSL; the Server Core and Desktop Experience install options; SIDs, SAM and LSA, UAC and the other built-in security features; a closing skills assessment that sets up a department share.
+Windows versions and build numbers; reading system information through WMI; local and remote access, with RDP from Linux; the folder layout of the system drive and moving around it with `dir` and `tree`; FAT32 and NTFS, NTFS permissions and `icacls`; SMB shares and how share permissions combine with NTFS permissions; the registry, its root keys and value types; services, processes and the system processes every machine runs; service permissions and reading SDDL; interactive and non-interactive sessions; working through the GUI, RDP, CMD and PowerShell, with cmdlets, aliases, scripts and the execution policy; WMI, its classes and the tools that query it; the Microsoft Management Console and its snap-ins; running Linux on Windows with WSL; the Server Core and Desktop Experience install options; SIDs, SAM and LSA, UAC and the other built-in security features; a closing skills assessment that sets up a department share.
 
 ## Key concepts (my words)
 
@@ -68,7 +68,7 @@ To look around from the command line:
 | `dir C:\Users /a` | `Get-ChildItem C:\Users -Force` | List a folder, hidden items included |
 | `dir /s /b *.log` | `Get-ChildItem -Recurse -Filter *.log` | Search every subfolder by name |
 | `tree C:\Users` | | Show the folder tree. Folders only by default; `tree /?` shows the switch that adds files |
-| `more notes.txt` | `Get-Content notes.txt` | Read a text file |
+| `more notes.txt` | `more notes.txt` also works | Read a text file page by page |
 
 A few things to watch for. Hidden folders such as `ProgramData` and `AppData` don't show up in a plain `dir`. Paths with spaces need quotes, as in `"C:\Program Files (x86)"`. In PowerShell `dir` is an alias for `Get-ChildItem`, so the cmd switch `/a` doesn't work there and `-Force` does the same job.
 
@@ -298,7 +298,7 @@ Both can run the usual `.exe` tools such as `ipconfig` and `netstat`.
 
 PowerShell commands are called cmdlets and are named verb then noun: `Get-Process`, `Get-Service`, `Set-Location`. Because the verbs come from a fixed list, you can often guess a name and confirm it with `Get-Command *service*`. Objects make filtering easy. `Get-Process | Sort-Object CPU -Descending | Select-Object -First 5` sorts on a real CPU property instead of cutting columns out of text.
 
-An alias is a second name for a command, there so old habits still work. `ls` and `dir` both run `Get-ChildItem`, `cat` runs `Get-Content` and `cd` runs `Set-Location`. `Get-Alias` lists them, `Get-Alias -Definition Get-ChildItem` shows every alias for one command, and `Set-Alias -Name np -Value notepad.exe` makes a new one that lasts until the window closes. On a machine you don't know, the alias list is worth a look, since a planted alias can make a familiar name run something else. One old trap: in Windows PowerShell 5.1, `sc` is an alias for `Set-Content`, so the service tool from section 6 has to be typed as `sc.exe`.
+An alias is a second name for a command, there so old habits still work. `ls` and `dir` both run `Get-ChildItem`, and `cd` runs `Set-Location`. `Get-Alias` lists them, `Get-Alias -Definition Get-ChildItem` shows every alias for one command, and `Set-Alias -Name np -Value notepad.exe` makes a new one that lasts until the window closes. On a machine you don't know, the alias list is worth a look, since a planted alias can make a familiar name run something else. One old trap: in Windows PowerShell 5.1, `sc` is an alias for `Set-Content`, so the service tool from section 6 has to be typed as `sc.exe`.
 
 Scripts run with `.\script.ps1`; PowerShell won't run a script from the current folder by its bare name. Dot-sourcing (`. .\script.ps1`) keeps its functions and variables loaded afterwards.
 

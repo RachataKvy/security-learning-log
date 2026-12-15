@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 13 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 14 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell.
 
 ## Key concepts (my words)
 
@@ -270,13 +270,12 @@ flowchart LR
 
 PowerShell's help system is the `Get-Help` cmdlet. `Get-Help Get-ChildItem -Examples` shows only the examples, `-Full` shows everything, and `-Online` opens Microsoft's page in a browser. Windows ships with partial help, so a short help page usually means `Update-Help` hasn't been run yet. `Get-Command -Verb Get` or `Get-Command -Noun Service` finds cmdlets when you only remember part of a name.
 
-Cmdlet names are not case-sensitive and Tab completes them. Most common cmdlets have aliases that match older habits, so `dir` and `ls` both run `Get-ChildItem` on Windows and `cat` runs `Get-Content`. `Get-Alias` lists them and `Set-Alias` adds one for the current window.
+Cmdlet names are not case-sensitive and Tab completes them. Most common cmdlets have aliases that match older habits, so `dir` and `ls` both run `Get-ChildItem` on Windows. `Get-Alias` lists them and `Set-Alias` adds one for the current window.
 
 | Cmdlet | Familiar alias | Does |
 |---|---|---|
 | `Set-Location C:\Temp` | `cd` | Changes folder |
 | `Get-ChildItem -Force` | `dir`, `ls` | Lists files, including hidden ones |
-| `Get-Content notes.txt` | `cat`, `type` | Prints a file |
 | `Get-Command -Noun Service` | `gcm` | Finds cmdlets by name part |
 | `Get-History` | `h` | Shows this session's commands |
 | `Clear-Host` | `cls` | Clears the screen |
@@ -367,6 +366,36 @@ From the security side, listing users and group members is one of the first thin
 | `New-LocalUser` | `useradd -m` then `passwd` |
 | `Get-LocalGroupMember` | `getent group sudo` |
 | `Add-LocalGroupMember` | `usermod -aG sudo user` |
+
+These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
+
+### Files and folders in PowerShell (section 14)
+
+PowerShell calls files and folders items, and reaches them through providers. The same item cmdlets work on the file system, the registry (`HKLM:`), environment variables (`Env:`) and certificates (`Cert:`), which is why the names are generic, such as `Copy-Item` instead of a file-only copy command.
+
+```mermaid
+flowchart LR
+    I["Item on disk"] -->|"Copy-Item, Move-Item, Rename-Item"| I2["Changed item"]
+    I -->|"Set-Content overwrites<br/>Add-Content appends"| I
+    I -->|"Remove-Item"| X["Gone, no Recycle Bin"]
+    I -->|"Test-Path"| T["True or False"]
+```
+
+| Job | PowerShell | Bash habit |
+|---|---|---|
+| Make a folder | `mkdir C:\Lab\Reports` (a built-in function) | `mkdir -p` |
+| Write a file, replacing it | `Set-Content C:\Lab\log.txt "start"` | `echo start > log.txt` |
+| Append a line | `Add-Content C:\Lab\log.txt "done"` | `echo done >> log.txt` |
+| Empty a file but keep it | `Clear-Content C:\Lab\log.txt` | `: > log.txt` |
+| Copy a folder tree | `Copy-Item C:\Lab C:\Backup -Recurse` | `cp -r` |
+| Rename | `Rename-Item log.txt old-log.txt` | `mv` |
+| Delete a folder tree | `Remove-Item C:\Backup -Recurse -Force` | `rm -rf` |
+| Check a path exists | `Test-Path C:\Lab\log.txt` | `[ -e log.txt ]` |
+| Compare two lists | `Compare-Object $before $after` | `diff before.txt after.txt` |
+
+Most of these have short aliases that match CMD and Linux habits (`copy`, `cp`, `ren`, `del`, `rm`), but the aliases only rename the cmdlet. Linux-style flags such as `rm -rf` still fail because the real parameters are `-Recurse` and `-Force`. Hidden files only appear in a folder listing with `-Force`, and `Compare-Object` prints nothing when both sides match, with `<=` and `=>` marking which side a line came from.
+
+One more trap: Windows PowerShell 5.1 writes UTF-16 text by default when you redirect with `>`, so a file made on Windows can look broken in Linux tools. Passing `-Encoding utf8` avoids it.
 
 These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
 
