@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 14 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 15 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content.
 
 ## Key concepts (my words)
 
@@ -396,6 +396,47 @@ flowchart LR
 Most of these have short aliases that match CMD and Linux habits (`copy`, `cp`, `ren`, `del`, `rm`), but the aliases only rename the cmdlet. Linux-style flags such as `rm -rf` still fail because the real parameters are `-Recurse` and `-Force`. Hidden files only appear in a folder listing with `-Force`, and `Compare-Object` prints nothing when both sides match, with `<=` and `=>` marking which side a line came from.
 
 One more trap: Windows PowerShell 5.1 writes UTF-16 text by default when you redirect with `>`, so a file made on Windows can look broken in Linux tools. Passing `-Encoding utf8` avoids it.
+
+These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
+
+### Finding and filtering (section 15)
+
+Because PowerShell passes objects, searching means asking questions about an object's fields instead of matching text. Each object comes from a class, which works like a blueprint for that kind of thing. A service object carries data such as `Name`, `Status` and `StartType`, and it also has actions you can call on it, such as `.Stop()` or `.Refresh()`. `Select-Object -Property *` prints every field an object has, which is the quickest way to see what you can filter on.
+
+```mermaid
+flowchart LR
+    G["Get-Process<br/>every process object"] --> W["Where-Object<br/>keep the ones that match"]
+    W --> S["Select-Object<br/>keep some fields"]
+    S --> O["Sort-Object<br/>order them"]
+    O --> F["Format-Table<br/>display, always last"]
+```
+
+| Cmdlet | Job | Example |
+|---|---|---|
+| `Where-Object` | Keep objects that match | `Get-Process \| Where-Object { $_.WorkingSet -gt 200MB }` |
+| `Select-Object` | Keep some fields, or the first few objects | `Get-Process \| Select-Object Name, Id -First 5` |
+| `Sort-Object` | Order by a field | `Get-Process \| Sort-Object CPU -Descending` |
+| `Group-Object` | Count per value | `Get-Service \| Group-Object Status` |
+| `Select-String` | Search text inside files, like `grep` | `Select-String -Path *.log -Pattern 'error'` |
+
+Inside a `Where-Object` block, `$_` stands for the object currently passing through. Short conditions can drop the braces: `Get-Service | where Status -eq 'Stopped'`.
+
+| Operator | Means | Example |
+|---|---|---|
+| `-eq`, `-ne` | Equal, not equal (case-insensitive) | `Status -eq 'Running'` |
+| `-gt`, `-lt` | Greater, less | `Length -gt 1MB` |
+| `-like` | Wildcard match, needs `*` for partial matches | `Name -like '*backup*'` |
+| `-match` | Regular expression | `Name -match '^web[0-9]+$'` |
+| `-contains`, `-in` | A list holds a value | `'a','b' -contains 'a'` |
+
+On a host you are assessing, the same pattern finds interesting files: list a user's folder and its subfolders, keep only some file types, hide the access-denied errors, then search inside the files with `Select-String`. Good places to look are a user's `AppData` folder, hidden folders in their profile that may hold SSH or VPN keys, the PowerShell history file from section 11, the clipboard (`Get-Clipboard`) and the scheduled tasks from section 10. The same filtering also shows which security products run, for example services whose display name mentions an antivirus product.
+
+| Trap | Why |
+|---|---|
+| `Format-Table` in the middle breaks the next command | It outputs display data, not the original objects |
+| `-like 'backup'` finds nothing | Without `*` it has to match the whole value |
+| Hidden files are missing | Add `-Force` |
+| `Select-String` misses text with dots or brackets | The pattern is a regex; add `-SimpleMatch` for plain text |
 
 These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
 
