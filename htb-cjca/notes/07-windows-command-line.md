@@ -2,17 +2,17 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 15 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 16 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM.
 
 ## Key concepts (my words)
 
 ### CMD and PowerShell, and reaching the targets (section 1)
 
-Windows ships two shells. CMD (`cmd.exe`) comes from the MS-DOS line and handles batch commands. PowerShell arrived in 2006 and is built on .NET. Its commands pass objects to each other, it has cmdlets and aliases, it has a scripting editor, and version 7 (`pwsh`) also runs on Linux. From PowerShell you can type most CMD-style commands directly. Going the other way, CMD needs the cmdlet wrapped in `powershell`, as in `powershell Get-Service`.
+Windows ships two shells. CMD (`cmd.exe`) comes from the MS-DOS line and handles batch commands. PowerShell arrived in 2006 and is built on .NET. Its commands pass objects to each other, it has cmdlets and aliases, it has a scripting editor, and version 7 (`pwsh`) also runs on Linux. From PowerShell you can type most CMD-style commands directly. Going the other way, CMD needs the cmdlet wrapped in `powershell`, as in `powershell Get-Process`.
 
 The module's comparison undersells CMD a little, so I noted three corrections from outside the module. CMD does have pipes and redirection, as in `dir | find "txt"`, but only text flows through them. It can chain commands with `&`, `&&` and `||`. It can define short names with `doskey`, though these work differently from PowerShell aliases. The gap that matters is objects versus text.
 
@@ -138,7 +138,7 @@ One practical point from outside the module: endpoint detection tools watch for 
 | Networking | `ipconfig /all`, `arp -a`, `route print` | `Get-NetIPConfiguration`, `Get-NetNeighbor` | `ip a`, `ip neigh`, `ip route` |
 | Domain | `echo %USERDOMAIN%`, `echo %LOGONSERVER%` | `$env:USERDOMAIN` | `realm list` |
 | Users | `whoami /priv`, `net localgroup administrators` | `Get-LocalGroupMember Administrators` | `id`, `sudo -l` |
-| Tasks and services | `tasklist /svc`, `schtasks /query`, `sc query` | `Get-Process`, `Get-ScheduledTask`, `Get-Service` | `ps aux`, `crontab -l`, `systemctl` |
+| Tasks and services | `tasklist /svc`, `schtasks /query`, `sc query` | `Get-Process`, `Get-ScheduledTask`, `Get-CimInstance Win32_Service` | `ps aux`, `crontab -l`, `systemctl` |
 
 ### Finding files (section 7)
 
@@ -210,7 +210,7 @@ flowchart LR
 
 A service has two names. The short service name, like `Spooler`, is what command-line tools expect. The display name, like "Print Spooler", is what the Services console shows. Passing the display name to a tool that wants the short one gives a "service does not exist" error, which looks more serious than it is.
 
-Several commands list services, and each shows a different slice. `tasklist /svc` maps processes to the services inside them, which matters because many services share one `svchost.exe`. `net start` prints the display names of running services only. PowerShell's `Get-Service` comes later in the module.
+Several commands list services, and each shows a different slice. `tasklist /svc` maps processes to the services inside them, which matters because many services share one `svchost.exe`. `net start` prints the display names of running services only. PowerShell's own service cmdlets come later in the module.
 
 Stopping and reconfiguring services is where security comes in. Turning off a security product needs admin rights, and Defender usually refuses even then because of tamper protection. On the other side, a service whose program path or configuration a normal user can change is a well-known privilege escalation path. Whatever program the service points to runs with the service's account the next time it starts. Defenders watch for new services being created and for changes to existing ones for the same reason.
 
@@ -218,9 +218,8 @@ The states and start types are worth knowing by name. A running service moves th
 
 | Job | Windows (PowerShell) | Linux (systemd) |
 |---|---|---|
-| List services | `Get-Service` | `systemctl list-units --type=service` |
-| One service's status | `Get-Service Spooler` | `systemctl status cups` |
-| Stop / start | `Stop-Service Spooler` / `Start-Service Spooler` | `systemctl stop cups` / `systemctl start cups` |
+| List services with their program path | `Get-CimInstance Win32_Service \| Select-Object Name, State, PathName` | `systemctl list-units --type=service` |
+| Restart one | `Restart-Service Spooler` | `systemctl restart cups` |
 | Don't start at boot | `Set-Service Spooler -StartupType Disabled` | `systemctl disable cups` |
 
 ### Scheduled tasks (section 10)
@@ -416,10 +415,10 @@ flowchart LR
 | `Where-Object` | Keep objects that match | `Get-Process \| Where-Object { $_.WorkingSet -gt 200MB }` |
 | `Select-Object` | Keep some fields, or the first few objects | `Get-Process \| Select-Object Name, Id -First 5` |
 | `Sort-Object` | Order by a field | `Get-Process \| Sort-Object CPU -Descending` |
-| `Group-Object` | Count per value | `Get-Service \| Group-Object Status` |
+| `Group-Object` | Count per value | `Get-ChildItem \| Group-Object Extension` |
 | `Select-String` | Search text inside files, like `grep` | `Select-String -Path *.log -Pattern 'error'` |
 
-Inside a `Where-Object` block, `$_` stands for the object currently passing through. Short conditions can drop the braces: `Get-Service | where Status -eq 'Stopped'`.
+Inside a `Where-Object` block, `$_` stands for the object currently passing through. Short conditions can drop the braces: `Get-ScheduledTask | where State -eq 'Disabled'`.
 
 | Operator | Means | Example |
 |---|---|---|
@@ -437,6 +436,39 @@ On a host you are assessing, the same pattern finds interesting files: list a us
 | `-like 'backup'` finds nothing | Without `*` it has to match the whole value |
 | Hidden files are missing | Add `-Force` |
 | `Select-String` misses text with dots or brackets | The pattern is a regex; add `-SimpleMatch` for plain text |
+
+These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
+
+### Services in PowerShell (section 16)
+
+Section 9 handled services with the CMD tool. PowerShell has its own set of cmdlets that all share the noun `Service`, so `Get-Command -Noun Service` lists the whole family: listing, starting, stopping, restarting, pausing, changing the startup type and creating a new service. Changing a service's state or configuration needs an elevated window.
+
+```mermaid
+flowchart LR
+    L["List and filter services"] --> D{"What to change?"}
+    D -->|"state"| S["start, stop, restart"]
+    D -->|"configuration"| C["Set-Service -StartupType"]
+    D -->|"another host"| R["PowerShell remoting over WinRM"]
+```
+
+A service has a short name and a longer display name, and the cmdlets accept either with `-Name` or `-DisplayName`. The service objects don't include the program path or the log-on account in Windows PowerShell 5.1, so `Get-CimInstance Win32_Service` is the better source when you need those two fields.
+
+| Job | Example |
+|---|---|
+| Restart a service | `Restart-Service Spooler` |
+| Stop it from starting at boot | `Set-Service -Name Spooler -StartupType Disabled` |
+| Program path and account | `Get-CimInstance Win32_Service -Filter "Name='Spooler'" \| Select-Object Name, PathName, StartName` |
+| Open a shell on another host | `Enter-PSSession -ComputerName SRV01`, then `Exit-PSSession` |
+
+Running commands on other machines goes through PowerShell remoting, which uses WinRM on ports 5985 (HTTP) and 5986 (HTTPS). It needs WinRM enabled on the target, which Windows Server does by default, and an account in Administrators or Remote Management Users. The older `-ComputerName` parameter on some cmdlets used RPC instead and was dropped in PowerShell 7.
+
+From the security side, tamper protection stops even an administrator from switching off Microsoft Defender's service, which is exactly what attackers try first (MITRE ATT&CK T1562.001). Installing a new service is a common way to keep access or gain SYSTEM rights (T1543.003), and Windows logs it as System event 7045. Remote commands over WinRM (T1021.006) show up in PowerShell script block logging on the target.
+
+| PowerShell | systemd |
+|---|---|
+| `Restart-Service X` | `systemctl restart X` |
+| `Set-Service X -StartupType Disabled` | `systemctl disable X` |
+| `Enter-PSSession -ComputerName H` | `ssh H` |
 
 These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
 

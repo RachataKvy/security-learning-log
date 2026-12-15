@@ -196,7 +196,7 @@ Every service carries three names, and tools show different ones:
 
 | Field | Example | Where it shows up |
 |---|---|---|
-| Name | `Spooler` | `sc`, `Get-Service -Name`, the registry key |
+| Name | `Spooler` | `sc`, `Get-CimInstance Win32_Service`, the registry key |
 | DisplayName | Print Spooler | `services.msc` |
 | Executable (`PathName`) | `C:\Windows\System32\spoolsv.exe` | `sc qc`, `Win32_Service` |
 
@@ -205,7 +205,6 @@ The tools I noted, written from documentation rather than run:
 | Command | Use |
 |---|---|
 | `services.msc` | The graphical list, with startup type and log-on account |
-| `Get-Service` | Name, DisplayName and status |
 | `Get-CimInstance Win32_Service` | Adds the executable path and the account (`StartName`) |
 | `sc.exe query state= all` / `sc.exe qc <name>` | Query from cmd. The space after `=` is required, and in PowerShell `sc` alone means `Set-Content` |
 | `tasklist /svc` | Which services share each `svchost.exe` |
@@ -296,7 +295,7 @@ You can drive Windows three ways. The GUI is the desktop, Settings and the admin
 
 Both can run the usual `.exe` tools such as `ipconfig` and `netstat`.
 
-PowerShell commands are called cmdlets and are named verb then noun: `Get-Process`, `Get-Service`, `Set-Location`. Because the verbs come from a fixed list, you can often guess a name and confirm it with `Get-Command *service*`. Objects make filtering easy. `Get-Process | Sort-Object CPU -Descending | Select-Object -First 5` sorts on a real CPU property instead of cutting columns out of text.
+PowerShell commands are called cmdlets and are named verb then noun: `Get-Process`, `Get-ChildItem`, `Set-Location`. Because the verbs come from a fixed list, you can often guess a name and confirm it with `Get-Command *service*`. Objects make filtering easy. `Get-Process | Sort-Object CPU -Descending | Select-Object -First 5` sorts on a real CPU property instead of cutting columns out of text.
 
 An alias is a second name for a command, there so old habits still work. `ls` and `dir` both run `Get-ChildItem`, and `cd` runs `Set-Location`. `Get-Alias` lists them, `Get-Alias -Definition Get-ChildItem` shows every alias for one command, and `Set-Alias -Name np -Value notepad.exe` makes a new one that lasts until the window closes. On a machine you don't know, the alias list is worth a look, since a planted alias can make a familiar name run something else. One old trap: in Windows PowerShell 5.1, `sc` is an alias for `Set-Content`, so the service tool from section 6 has to be typed as `sc.exe`.
 
