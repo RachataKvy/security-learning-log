@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 21 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 22 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM; reading and changing the registry from PowerShell; reading and filtering the Windows event logs; Windows network protocols, the networking cmdlets and remote management; writing scripts and building a module.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM; reading and changing the registry from PowerShell; reading and filtering the Windows event logs; Windows network protocols, the networking cmdlets and remote management; writing scripts and building a module; a closing skills assessment that chains tasks across two Windows hosts.
 
 ## Key concepts (my words)
 
@@ -620,6 +620,29 @@ For automation, a script can run on a schedule through `Register-ScheduledTask`,
 In Bash terms, a module is close to a file of functions loaded with `source`, and a scheduled task is close to a cron job.
 
 These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
+
+### Skills assessment (section 22)
+
+The module ends with a series of tasks that build on each other, so one wrong answer stops you from going further. Most of the earlier sections come back: reading files and hidden files, searching folder trees, counting users, reading the registry, querying Active Directory, sorting command output and reading the event log. Some tasks sit on a second machine that you can only reach from inside the first one. Windows ships its own `ssh.exe`, so you can connect onward straight from the first host's shell.
+
+```mermaid
+flowchart LR
+    A["My attack box"] -->|"ssh"| B["First Windows host"]
+    B -->|"ssh again, from inside"| C["Internal server"]
+    C --> D{"hostname shows the right machine?"}
+    D -->|"no"| B
+    D -->|"yes"| E["Start working"]
+```
+
+What I took from it:
+
+| Lesson | Why it matters |
+|---|---|
+| Run `hostname` after every hop | I once ran a correct query on the wrong machine. The output looked fine, but it described a different host |
+| Read event timelines, not only totals | An account with the most failed logons (event 4625) overall isn't always the one under attack. Password guessing shows up as one account failing dozens of times within a few minutes |
+| Look at what a module exports | `Get-Module` lists what is loaded, and the `ExportedCommands` property shows the functions it adds. `(Get-Command <name>).Definition` lets you read a function's code before you run it |
+| Search Active Directory by property | `Get-ADUser -Filter "Department -eq 'Sales'"` finds users when you only know one of their attributes |
+| Use the registry when a tool is blocked | A low-privilege user may be refused by `systeminfo`, but much of the same information can be read from the registry or WMI |
 
 ## How it connects
 
