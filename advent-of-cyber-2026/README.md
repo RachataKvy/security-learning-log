@@ -19,6 +19,7 @@ One room a day through December. I also finished all 24 days of the 2025 edition
 | 11 | AI prompt injection with fake [ADMIN] and [SYSTEM] tags | AI security | ✅ [notes](day-11.md) |
 | 12 | Race conditions (TOCTOU) and limit overrun | Web security | ✅ [notes](day-12.md) |
 | 13 | SOC fundamentals: SIEM, events, alerts, incidents | Security operations | ✅ [notes](day-13.md) |
-| 14 to 24 | | | |
+| 14 | Malware types, info stealers and password managers | Malware and endpoint security | ✅ [notes](day-14.md) |
+| 15 to 24 | | | |
 
 Page format: [`_template.md`](_template.md)
