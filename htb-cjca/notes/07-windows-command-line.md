@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 22 of 23 sections | Foundations | 2026-12-15 |
+| Done, all 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM; reading and changing the registry from PowerShell; reading and filtering the Windows event logs; Windows network protocols, the networking cmdlets and remote management; writing scripts and building a module; a closing skills assessment that chains tasks across two Windows hosts.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM; reading and changing the registry from PowerShell; reading and filtering the Windows event logs; Windows network protocols, the networking cmdlets and remote management; writing scripts and building a module; a closing skills assessment that chains tasks across two Windows hosts; where to practise next.
 
 ## Key concepts (my words)
 
@@ -643,6 +643,21 @@ What I took from it:
 | Look at what a module exports | `Get-Module` lists what is loaded, and the `ExportedCommands` property shows the functions it adds. `(Get-Command <name>).Definition` lets you read a function's code before you run it |
 | Search Active Directory by property | `Get-ADUser -Filter "Department -eq 'Sales'"` finds users when you only know one of their attributes |
 | Use the registry when a tool is blocked | A low-privilege user may be refused by `systeminfo`, but much of the same information can be read from the registry or WMI |
+
+### Where to go next (section 23)
+
+The last section is a reading list with no questions. The skills in this module are everyday work for a junior pentester or sysadmin, and they only become automatic with practice on real Windows machines. These are the resources it points to, plus how I plan to use them:
+
+| Resource | Why I'd use it |
+|---|---|
+| Two more HTB Academy modules: Setting Up, and Introduction to Active Directory | Building my own Windows hosts, and learning AD, which shows up in nearly every company network |
+| The Intro to Red Team track and Starting Point on the main HTB platform | Guided Windows practice on lab machines |
+| Retired boxes Blue, Return and Support | Each one links back to this module: an unpatched SMB service, abusing a service from a privileged group, and enumerating Active Directory |
+| IppSec's video index | Searchable by tool or technique, not only by box name |
+| Talks on attackers' use of PowerShell, and the UnderTheWire wargame | Seeing the attacker side and practising PowerShell in a game |
+| Blogs: 0xdf, Microsoft Learn, Black Hills Information Security, SANS | Write-ups and longer explanations of CMD and PowerShell |
+
+My plan is to keep going through the CJCA path in order and pick up Blue on a free weekend, since it builds on the SMB material from module 6. Return and Support make more sense after the Metasploit and enumeration modules. The event log hunting from the assessment comes back in the path's Windows Event Logs module.
 
 ## How it connects
 
