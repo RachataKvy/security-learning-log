@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 12 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 13 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups.
 
 ## Key concepts (my words)
 
@@ -319,6 +319,54 @@ The module also listed tools that admins and penetration testers use often, from
 | Online module repository | Debian archive, PyPI |
 | `$env:PSModulePath` | `$PATH`, `PYTHONPATH` |
 | `Import-Module` | `source` in Bash, `import` in Python |
+
+These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
+
+### Users and groups (section 13)
+
+Windows keeps accounts in two places. Local accounts live in the machine's own SAM database and only work on that machine. Domain accounts live in the domain's central directory on the domain controllers and work on every machine that has joined the domain. Groups collect accounts so a permission is granted once to the group instead of to each person.
+
+```mermaid
+flowchart TB
+    subgraph Host["One Windows host"]
+        SAM["SAM: local accounts"] --> LG["Local groups<br/>Administrators, Users, Remote Desktop Users"]
+    end
+    subgraph Domain["Domain"]
+        DC["Domain controllers<br/>central directory"] --> DU["Domain users"]
+        DC --> DG["Domain groups"]
+    end
+    DG -->|"added to local groups<br/>when a host joins"| LG
+    DU -->|"log on to joined hosts"| Host
+```
+
+| Group | Why it matters |
+|---|---|
+| Administrators | Full control of the machine, so its member list is the first thing to check |
+| Remote Desktop Users | Can log on over RDP |
+| Backup Operators | Can read any file for backups, which is a known route to more privilege |
+| Remote Management Users | Can use WinRM without being an admin |
+
+Each account also has a security identifier (SID). The built-in Administrator always ends in 500, and accounts people create start at 1000.
+
+PowerShell has a built-in module for local accounts and a separate module for domain accounts, which comes with Microsoft's Remote Server Administration Tools. Both follow the Verb-Noun pattern, so creating, changing and removing work the same way.
+
+| Job | Local | Domain |
+|---|---|---|
+| Create a user | `New-LocalUser -Name "lab01" -Password (Read-Host -AsSecureString)` | `New-ADUser -Name "Lab 01" -SamAccountName lab01 -AccountPassword (Read-Host -AsSecureString) -Enabled $true` |
+| Change a field | `Set-LocalUser -Name "lab01" -Description "Test account"` | `Set-ADUser -Identity lab01 -Office "Bangkok"` |
+| See group members | `Get-LocalGroupMember -Group "Administrators"` | `Get-ADGroupMember -Identity "Domain Admins"` |
+| Add to a group | `Add-LocalGroupMember -Group "Remote Desktop Users" -Member "lab01"` | `Add-ADGroupMember -Identity "HelpDesk" -Members lab01` |
+
+Two details catch people out. Passwords must be passed as a SecureString, so a plain text password is refused. Domain lookups by `-Identity` expect the logon name, while a search on a field such as the first name or email goes through `-Filter`, and fields outside the default set need `-Properties`.
+
+From the security side, listing users and group members is one of the first things an attacker does on a new host (MITRE ATT&CK T1087), and creating an account is a common way to keep access (T1136). Windows logs both, for example event 4720 when a user is created and 4732 when someone is added to a local group.
+
+| Windows | Linux equivalent |
+|---|---|
+| SAM database | `/etc/passwd` and `/etc/shadow` |
+| `New-LocalUser` | `useradd -m` then `passwd` |
+| `Get-LocalGroupMember` | `getent group sudo` |
+| `Add-LocalGroupMember` | `usermod -aG sudo user` |
 
 These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
 
