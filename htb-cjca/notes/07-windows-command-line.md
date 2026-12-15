@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 19 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 21 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM; reading and changing the registry from PowerShell; reading and filtering the Windows event logs; Windows network protocols, the networking cmdlets and remote management.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM; reading and changing the registry from PowerShell; reading and filtering the Windows event logs; Windows network protocols, the networking cmdlets and remote management; writing scripts and building a module.
 
 ## Key concepts (my words)
 
@@ -579,6 +579,45 @@ For remote management, PowerShell remoting runs over WinRM. Once it is set up on
 | `Get-NetRoute` | `ip route` |
 | `Test-NetConnection host -Port 22` | `nc -zv host 22` |
 | `Get-NetTCPConnection -State Listen` | `ss -tlnp` |
+
+These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
+
+### Scripts and modules (section 21)
+
+A `.ps1` script runs top to bottom when you call it. Once a few functions are worth keeping, they go into a script module (`.psm1`) with a manifest (`.psd1`) that records the version, the author and which functions the module makes public. The module lives in a folder with the same name inside one of the `PSModulePath` folders, so `Import-Module` and auto-loading can find it.
+
+```mermaid
+flowchart TD
+    A["Folder named after the module, in a PSModulePath folder"] --> B["Manifest: New-ModuleManifest"]
+    B --> C["Script module: functions with comment-based help"]
+    C --> D["Export-ModuleMember: choose what is public"]
+    D --> E["Import-Module, then Get-Help on the function"]
+```
+
+A small example of my own, a module called `DiskTools` with one function:
+
+```powershell
+function Get-DiskReport {
+    <#
+    .SYNOPSIS
+    Lists fixed drives with free space in GB.
+    .EXAMPLE
+    Get-DiskReport | Where-Object FreeGB -lt 10
+    #>
+    [CmdletBinding()]
+    param()
+    Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | ForEach-Object {
+        [PSCustomObject]@{ Drive = $_.DeviceID; FreeGB = [math]::Round($_.FreeSpace / 1GB, 1) }
+    }
+}
+Export-ModuleMember -Function Get-DiskReport
+```
+
+The manifest's `RootModule` has to name the `.psm1`, otherwise the module imports without any functions. Help written as a comment block inside the function shows up in `Get-Help`. After editing the module, `Import-Module -Force` reloads it, because PowerShell keeps the old copy in the session. Functions should return objects so the caller can filter and sort them, which `Write-Host` output does not allow.
+
+For automation, a script can run on a schedule through `Register-ScheduledTask`, across many machines with remoting, and `Start-Transcript` keeps a record of what ran. The same features matter for security: a scheduled script that a normal user can edit but SYSTEM runs is a path to higher privileges, and a module folder a normal user can write to lets them replace code that others import. Script block logging and signed scripts under an `AllSigned` policy are the usual defences.
+
+In Bash terms, a module is close to a file of functions loaded with `source`, and a scheduled task is close to a cron job.
 
 These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
 
