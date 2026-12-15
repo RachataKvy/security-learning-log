@@ -136,17 +136,17 @@ From a Linux machine, `smbclient -L <host> -U <user>` lists the shares, `smbclie
 
 ### The registry (section 5)
 
-The registry is the database where Windows, its services and most programs keep their settings. It looks like a file system. Keys act as folders and can hold subkeys, and values act as files, each with a name, a data type and the data itself. You can browse it with `regedit`, script it with `reg.exe`, or treat it as a drive in PowerShell (`HKLM:\` and `HKCU:\`).
+The registry is the database where Windows, its services and most programs keep their settings. It looks like a file system. Keys act as folders and can hold subkeys, and values act as files, each with a name, a data type and the data itself. You can browse it with `regedit`, script it with `reg.exe`, or treat it as a drive in PowerShell (`HKLM:\` for the machine hive, for example).
 
 There are five root keys:
 
 | Root key | What it holds |
 |---|---|
-| `HKEY_LOCAL_MACHINE` (HKLM) | Settings for the whole machine: hardware, drivers, services, installed software, security |
-| `HKEY_CURRENT_USER` (HKCU) | Settings for whoever is logged on right now |
-| `HKEY_USERS` (HKU) | One branch per loaded user profile, named by SID |
-| `HKEY_CLASSES_ROOT` (HKCR) | File associations and COM classes, merged from the machine and user branches |
-| `HKEY_CURRENT_CONFIG` (HKCC) | The current hardware profile |
+| `HKEY_LOCAL_MACHINE` | Settings for the whole machine: hardware, drivers, services, installed software, security |
+| `HKEY_CURRENT_USER` | Settings for whoever is logged on right now |
+| `HKEY_USERS` | One branch per loaded user profile, named by SID |
+| `HKEY_CLASSES_ROOT` | File associations and COM classes, merged from the machine and user branches |
+| `HKEY_CURRENT_CONFIG` | The current hardware profile |
 
 The data lives in hive files. The machine hives (SAM, SECURITY, SYSTEM, SOFTWARE, DEFAULT) sit in `C:\Windows\System32\config`, and each user's own settings are in `NTUSER.DAT` in their profile folder.
 
@@ -156,7 +156,7 @@ flowchart TD
     R --> HKU["HKU: loaded users"]
     R --> HKCR["HKCR: file types and COM"]
     R --> HKCC["HKCC: hardware profile"]
-    HKU --> CU["HKCU: user logged on now"]
+    HKU --> CU["current user: logged on now"]
     HKLM --> SW["SOFTWARE"]
     SW --> V["value: name, type, data"]
 ```
@@ -175,9 +175,9 @@ The data types you meet most often:
 Reading and writing a value with `reg.exe` looks like this, using a made-up key:
 
 ```text
-C:\> reg add HKCU\Software\ExampleApp /v Theme /t REG_SZ /d dark /f
-C:\> reg add HKCU\Software\ExampleApp /v MaxItems /t REG_DWORD /d 255 /f
-C:\> reg query HKCU\Software\ExampleApp
+C:\> reg add HKEY_CURRENT_USER\Software\ExampleApp /v Theme /t REG_SZ /d dark /f
+C:\> reg add HKEY_CURRENT_USER\Software\ExampleApp /v MaxItems /t REG_DWORD /d 255 /f
+C:\> reg query HKEY_CURRENT_USER\Software\ExampleApp
 
 HKEY_CURRENT_USER\Software\ExampleApp
     Theme       REG_SZ       dark

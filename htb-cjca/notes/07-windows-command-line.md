@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 16 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 17 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM; reading and changing the registry from PowerShell.
 
 ## Key concepts (my words)
 
@@ -174,7 +174,7 @@ Three smaller tools work on what you find. `comp` compares two files byte by byt
 
 Environment variables are named values that Windows and programs read to find things: where Windows is installed, which folders hold programs, who is logged in, where temporary files go. CMD reads one by wrapping the name in percent signs, as in `echo %USERPROFILE%`. Names ignore case.
 
-The module groups variables by how far they reach, and separately by where they are stored. Storage comes in three kinds. Machine variables live in the HKLM part of the registry, apply to every user and need an admin to change. User variables live under HKCU and follow one account. Process variables exist only in memory for one running program and whatever it starts, and they disappear when it closes.
+The module groups variables by how far they reach, and separately by where they are stored. Storage comes in three kinds. Machine variables live in the HKLM part of the registry, apply to every user and need an admin to change. User variables live in the logged-on user's branch and follow one account. Process variables exist only in memory for one running program and whatever it starts, and they disappear when it closes.
 
 ```mermaid
 flowchart LR
@@ -469,6 +469,36 @@ From the security side, tamper protection stops even an administrator from switc
 | `Restart-Service X` | `systemctl restart X` |
 | `Set-Service X -StartupType Disabled` | `systemctl disable X` |
 | `Enter-PSSession -ComputerName H` | `ssh H` |
+
+These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
+
+### The registry in PowerShell (section 17)
+
+Module 6 introduced the registry through `regedit` and `reg.exe`. PowerShell reaches the same tree through its Registry provider, which mounts the machine hive as the `HKLM:` drive (plus one for the logged-on user's branch), so the item cmdlets from section 14 work on keys the way they work on folders. Any other root key is reachable through a provider path such as `Registry::HKEY_USERS`.
+
+The part that tripped me up in reading is that keys and values are handled by different cmdlets. `Get-ChildItem` lists the subkeys under a key, and the settings themselves come from `Get-ItemProperty`, which treats each value as a property of the key.
+
+```mermaid
+flowchart LR
+    A["New-Item: create a key"] --> B["New-ItemProperty: add a value"]
+    B --> C["Get-ItemProperty: read it back"]
+    C --> D["Set-ItemProperty: change it"]
+    D --> E["Remove-ItemProperty or Remove-Item: clean up"]
+```
+
+| Job | Example (made-up key) |
+|---|---|
+| List what is under a key | `Get-ChildItem HKLM:\SOFTWARE\Microsoft` |
+| Read one value | `Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name ProductName` |
+| Create a key | `New-Item 'Registry::HKEY_CURRENT_USER\Software\DemoTool'` |
+| Add a number value | `New-ItemProperty -Path 'Registry::HKEY_CURRENT_USER\Software\DemoTool' -Name Retries -Value 3 -PropertyType DWord` |
+| Remove the key | `Remove-Item 'Registry::HKEY_CURRENT_USER\Software\DemoTool' -Recurse` |
+
+A few things to watch. The drive name needs its colon, otherwise PowerShell looks for a folder of that name in the current directory. `New-ItemProperty` without `-PropertyType` stores a string even when the value is a number. `New-Item -Force` on a key that already exists replaces it and drops its values. Writing under the machine hive needs an elevated window. There is no undo, so `reg export` a key before you change it.
+
+On the security side, the logon `Run` keys are the classic persistence spot (MITRE ATT&CK T1547.001), and admins sometimes leave auto logon passwords or saved session details in the registry, which is why searching it for credentials has its own technique ID (T1552.002). For defenders, Sysmon events 12 to 14 record registry changes.
+
+Linux has no single registry. Machine settings live in text files under `/etc` and per user settings under `~/.config`, so the closest equivalent of a registry search is a recursive `grep` over those folders.
 
 These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
 
