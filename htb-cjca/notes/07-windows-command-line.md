@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 11 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 12 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy.
 
 ## Key concepts (my words)
 
@@ -284,6 +284,43 @@ Cmdlet names are not case-sensitive and Tab completes them. Most common cmdlets 
 The PSReadLine module, which handles typing in the PowerShell console, also saves every command to a history file in the user's profile. `(Get-PSReadLineOption).HistorySavePath` shows where it is. For a defender that file is a record of what was typed. It can also hold a password someone typed on the command line, which makes it worth checking on a host you are assessing. PSReadLine also gives the console shortcuts such as Ctrl+R to search history, Ctrl+L to clear the screen and Tab to cycle through completions.
 
 My Linux lab couldn't run PowerShell for this section, so the examples above come from Microsoft's documentation and were not run by me.
+
+### Cmdlets and modules (section 12)
+
+A cmdlet is one small PowerShell command named Verb-Noun. A module is a package of cmdlets, functions and aliases that you load into a session, and it is how PowerShell gets new abilities. The simplest module is a single `.psm1` file of functions inside a folder with the same name. A `.psd1` manifest can sit next to it to describe the version, the author and what the module exports, and compiled modules ship as `.dll` files.
+
+```mermaid
+flowchart LR
+    R["Online module repository"] -->|"install"| D["Module folder in a<br/>PSModulePath folder"]
+    F["Module folder copied by hand"] -->|"Import-Module by path"| S
+    D -->|"Import-Module, or auto-load<br/>on first use"| S["Loaded in this session"]
+    S -->|"Get-Command -Module"| C["Its commands"]
+```
+
+PowerShell looks for installed modules in the folders listed in `$env:PSModulePath`: one for the current user, one for all users and one for the built-in modules. A module in one of those folders loads by itself the first time you call one of its commands. A module somewhere else, such as a folder on the Desktop, needs `Import-Module` with its path. `Get-Command -Module Name` then lists what it added, and `Remove-Module` unloads it again without deleting the files.
+
+| Job | Command |
+|---|---|
+| Where PowerShell looks for modules | `$env:PSModulePath -split ';'` |
+| Load a module from a folder | `Import-Module .\Tools\Tools.psd1` |
+| List what it provides | `Get-Command -Module Tools` |
+| Reload after editing it | `Import-Module Tools -Force` |
+| Unload it | `Remove-Module Tools` |
+
+Loading a script module counts as running a script, so the execution policy can block it. `Set-ExecutionPolicy Bypass -Scope Process` relaxes it for the open window only and needs no admin rights. Microsoft describes the execution policy as a guard against running scripts by accident, and any user can bypass it for their own session, so it does not stop an attacker.
+
+Microsoft runs an online repository of community modules called the PowerShell Gallery. Its cmdlets can search it, install a module for the current user only, or save a module to a folder without installing it. Anyone can publish there, so it is worth checking the author and reading the code before installing, the same care you would take with any package manager.
+
+The module also listed tools that admins and penetration testers use often, from Active Directory administration modules to collectors that map an Active Directory domain as a graph. On the defending side, PowerShell's script block and module logging record what was loaded and run, which is how such tools get noticed.
+
+| PowerShell | Linux equivalent |
+|---|---|
+| Module | Package or library |
+| Online module repository | Debian archive, PyPI |
+| `$env:PSModulePath` | `$PATH`, `PYTHONPATH` |
+| `Import-Module` | `source` in Bash, `import` in Python |
+
+These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
 
 ## How it connects
 
