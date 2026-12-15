@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 17 of 23 sections | Foundations | 2026-12-15 |
+| In progress, 18 of 23 sections | Foundations | 2026-12-15 |
 
 ## Sections
 
-How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM; reading and changing the registry from PowerShell.
+How CMD and PowerShell differ, and connecting to Windows targets over SSH; Command Prompt basics: opening it, the prompt, internal and external commands, help and history; where to find help on Windows and the Linux equivalents; moving around with `cd`, `dir` and `tree`; making, copying, moving and deleting files and folders, and redirecting output; enumerating a host's system, network, domain and user details; finding files by name and by content, and comparing them; environment variables and where they are stored; listing, controlling and reconfiguring services; scheduled tasks; how CMD and PowerShell differ, PowerShell help, cmdlets, aliases and history; modules, where PowerShell finds them, loading them and the execution policy; local and domain users and groups; working with files and folders in PowerShell; objects, filtering pipelines and searching for content; services in PowerShell and remote commands over WinRM; reading and changing the registry from PowerShell; reading and filtering the Windows event logs.
 
 ## Key concepts (my words)
 
@@ -499,6 +499,34 @@ A few things to watch. The drive name needs its colon, otherwise PowerShell look
 On the security side, the logon `Run` keys are the classic persistence spot (MITRE ATT&CK T1547.001), and admins sometimes leave auto logon passwords or saved session details in the registry, which is why searching it for credentials has its own technique ID (T1552.002). For defenders, Sysmon events 12 to 14 record registry changes.
 
 Linux has no single registry. Machine settings live in text files under `/etc` and per user settings under `~/.config`, so the closest equivalent of a registry search is a recursive `grep` over those folders.
+
+These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
+
+### The Windows event log (section 18)
+
+Windows writes what happens on a machine into event logs: the System log for Windows itself and its services, the Security log for audited actions such as logons, the Application log for installed programs, the Setup log for installation events, and Forwarded Events for logs collected from other hosts. Every event carries the same fields, including the log it went to, the time, an event ID that identifies the kind of event, the source that wrote it, a level from critical down to verbose, the user and the computer. The logs are `.evtx` files under `C:\Windows\System32\winevt\Logs`.
+
+```mermaid
+flowchart LR
+    S["A service, app or the kernel"] -->|"writes an event"| L["System, Security, Application, Setup log"]
+    L --> F[".evtx files"]
+    L --> C["A central collector"]
+    F --> Q["Event Viewer, wevtutil, Get-WinEvent"]
+```
+
+In PowerShell the tool is `Get-WinEvent`. The older `Get-EventLog` only reads the classic logs and is gone in PowerShell 7. The habit worth building is filtering with `-FilterHashtable`, which lets the event log service do the work, instead of pulling the whole log and piping it through `Where-Object`.
+
+| Job | Example |
+|---|---|
+| List logs with their sizes | `Get-WinEvent -ListLog * \| Select-Object LogName, RecordCount` |
+| Newest events in one log | `Get-WinEvent -LogName Application -MaxEvents 5` |
+| Only errors in the last day | `Get-WinEvent -FilterHashtable @{LogName='System'; Level=2; StartTime=(Get-Date).AddDays(-1)}` |
+| New services installed | `Get-WinEvent -FilterHashtable @{LogName='System'; ID=7045}` |
+| See the full message | add `\| Format-List TimeCreated, Id, Message` |
+
+Reading the Security log needs an elevated window or membership in the Event Log Readers group. When nothing matches, `Get-WinEvent` raises an error rather than returning an empty result, so scripts add `-ErrorAction SilentlyContinue`. A failed logon event is stored at the Information level, because the failure is marked as an audit keyword and the level stays the same.
+
+For defenders, a handful of IDs cover a lot of ground: 4624 and 4625 for logons, 4688 for new processes, 4720 for new accounts, 7045 for new services, 4104 for PowerShell script blocks and 1102 for a cleared Security log. Clearing logs to hide activity is MITRE ATT&CK T1070.001, and the clear itself is logged. On Linux, `journalctl` with `-u`, `-p` and `--since` does the same filtering on the systemd journal.
 
 These examples come from Microsoft's documentation; my Linux lab couldn't run PowerShell.
 
