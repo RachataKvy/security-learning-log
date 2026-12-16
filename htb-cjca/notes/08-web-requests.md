@@ -180,6 +180,8 @@ Headers are the `Name: value` lines between the first line and the empty line. T
 | Response | `Server`, `Set-Cookie`, `WWW-Authenticate` | The server, cookies to store, which login it wants |
 | Security | `Content-Security-Policy`, `Strict-Transport-Security`, `Referrer-Policy` | Rules the browser must follow for this site |
 
+For any header not covered here, the [MDN HTTP headers reference](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers) has a page for each one with its syntax and examples.
+
 On my Apache test server I added the security headers and a cookie with `mod_headers`, and protected one folder with a password. A request to that folder came back `401 Unauthorized` with `WWW-Authenticate: Basic realm="Admin area"`, and `curl -u` got through. Compression showed up in the entity headers: the same text file arrived as 3,351 bytes plain and as 218 bytes once curl asked for gzip with `--compressed`.
 
 curl can set any request header with `-H`, and it has shortcuts for the common ones:
