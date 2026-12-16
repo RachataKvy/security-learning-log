@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 5 of 8 sections | Foundations | 2026-12-16 |
+| In progress, 6 of 8 sections | Foundations | 2026-12-16 |
 
 ## Sections
 
-What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates; the parts of a request and a response, read with `curl -v`, by hand with `nc`, and in the browser's developer tools; the five groups of headers and setting them with curl; request methods and status codes.
+What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates; the parts of a request and a response, read with `curl -v`, by hand with `nc`, and in the browser's developer tools; the five groups of headers and setting them with curl; request methods and status codes; GET with query strings and Basic authentication, and repeating a page's request with curl.
 
 ## Key concepts (my words)
 
@@ -259,6 +259,30 @@ In curl, `-X` sets the method, `-d` sends a body and switches to `POST`, and `-I
 | `-X GET -d 'q=1'` | curl sent a GET with a form body attached |
 | `-L -d 'u=a'` on a URL that answers `302` | The first request was POST, the followed one was GET. curl, like browsers, switches to GET after a 301, 302 or 303 |
 | A request for a missing page | The 404 came with a full HTML error page that named the Apache version |
+
+### GET and Basic authentication (section 6)
+
+Opening a page sends a GET for the page and then one for each image, script and style it uses. Extra input such as a search term rides in the query string, so it ends up in the address bar, the browser history and the server's logs.
+
+Some sites put everything behind HTTP Basic authentication, where the browser shows its own login box instead of a form on the page. My test server answered an anonymous request with `401 Unauthorized` and `WWW-Authenticate: Basic realm="Access denied"`. After that the client has to send an `Authorization: Basic` header on every request, and curl can do that in three ways:
+
+| Way | Example |
+|---|---|
+| `-u` | `curl -u 'alice:s3cret:pass' http://shop.example.com:8080/` |
+| In the URL | `curl 'http://alice:s3cret:pass@shop.example.com:8080/'` |
+| The header itself | `curl -H 'Authorization: Basic YWxpY2U6czNjcmV0OnBhc3M=' http://shop.example.com:8080/` |
+
+All three sent the same header, and `base64 -d` turned it straight back into `alice:s3cret:pass`.
+
+When a page does its work with a script, the request it sends doesn't appear in the address bar. The Network tab in the browser's developer tools shows it as its own row with the full URL and headers, and "Copy as cURL" turns it into a command. On my test page the search box sent a GET with the search term as a query parameter, and repeating that request with curl gave the same results without the browser. `curl -G -d 'name=value'` builds the query string for you while keeping the method as GET.
+
+| What I ran | What happened |
+|---|---|
+| A space inside a query value | curl refused the URL with exit code 3. `%20` or `-G --data-urlencode` fixed it |
+| An `@` inside a password in the URL | Exit code 3 again, because curl couldn't tell where the user info ends. `-u` avoids it |
+| A password containing `:` with `-u` | Worked, because curl splits user and password at the first colon |
+| An empty search value | Returned every record, which is worth trying on any search endpoint |
+| The parameter name with a capital letter | The server ignored it, since parameter names are case sensitive there |
 
 ## How it connects
 
