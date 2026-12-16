@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 6 of 8 sections | Foundations | 2026-12-16 |
+| In progress, 7 of 8 sections | Foundations | 2026-12-16 |
 
 ## Sections
 
-What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates; the parts of a request and a response, read with `curl -v`, by hand with `nc`, and in the browser's developer tools; the five groups of headers and setting them with curl; request methods and status codes; GET with query strings and Basic authentication, and repeating a page's request with curl.
+What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates; the parts of a request and a response, read with `curl -v`, by hand with `nc`, and in the browser's developer tools; the five groups of headers and setting them with curl; request methods and status codes; GET with query strings and Basic authentication, and repeating a page's request with curl; POST, form logins, session cookies and JSON bodies.
 
 ## Key concepts (my words)
 
@@ -283,6 +283,34 @@ When a page does its work with a script, the request it sends doesn't appear in 
 | A password containing `:` with `-u` | Worked, because curl splits user and password at the first colon |
 | An empty search value | Returned every record, which is worth trying on any search endpoint |
 | The parameter name with a capital letter | The server ignored it, since parameter names are case sensitive there |
+
+### POST, sessions and JSON (section 7)
+
+POST carries its data in the body rather than the URL. That keeps passwords and form fields out of the address bar, history and logs, removes the length limit URLs have, and lets the body be any format, including files.
+
+A login form sends its fields as `username=...&password=...` with the type `application/x-www-form-urlencoded`. On my test server a correct login came back as a `302` redirect with a `Set-Cookie` header holding a session ID. After that, the cookie is what proves who you are, so anyone holding it is logged in as you. curl can carry the session three ways: save it with `-c jar.txt` and send it with `-b jar.txt`, pass `-b 'name=value'`, or write the `Cookie` header with `-H`. In the browser the same cookie can be read and changed under Storage (Firefox) or Application (Chrome) in the developer tools.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    C->>S: POST /login with username and password in the body
+    S-->>C: 302 and Set-Cookie with a session ID
+    C->>S: Later requests carry Cookie with that ID
+    S-->>C: Treated as the logged in user
+```
+
+Many pages send JSON from a script instead of a form. To repeat such a request with curl you need the session cookie, the JSON body after `-d`, and the header `Content-Type: application/json`. Newer curl versions have `--json`, which sets the body and the header in one go.
+
+Mistakes I made on purpose to see what happens:
+
+| What I ran | What happened |
+|---|---|
+| The JSON body placed after `-X POST` with no `-d` | curl treated the JSON as a second URL and rejected it, then sent the POST with an empty body. The exit code was still 0, so the mistake was easy to miss |
+| A JSON body with `-d` but no content type header | The server refused it, because `-d` labels the body as form data |
+| JSON written with single quotes inside | Invalid JSON. JSON needs double quotes, so wrap the whole body in single quotes for the shell |
+| A shell variable inside a single quoted body | It was sent literally as `$T`. Double quotes with escaped inner quotes, or a body file with `-d @file`, solved it |
+| `-L` straight after the login | The session was lost on the redirect and the login page came back. Adding `-b ''` turned on curl's cookie handling and the redirect kept the session |
 
 ## How it connects
 

@@ -15,7 +15,7 @@ The Hack The Box Academy job-role path (20 modules), followed by HTB's practical
 | 5 | Introduction to Bash Scripting | Foundations | ✅ done | [notes](notes/05-bash-scripting.md) |
 | 6 | Windows Fundamentals | Foundations | ✅ done | [notes](notes/06-windows-fundamentals.md) |
 | 7 | Introduction to Windows Command Line | Foundations | ✅ done | [notes](notes/07-windows-command-line.md) |
-| 8 | Web Requests | Foundations | 🟡 6 / 8 sections | [notes](notes/08-web-requests.md) |
+| 8 | Web Requests | Foundations | 🟡 7 / 8 sections | [notes](notes/08-web-requests.md) |
 | 9 | Introduction to Web Applications | Foundations |  | |
 | 10 | Introduction to Penetration Testing | Offensive |  | |
 | 11 | Pentest in a Nutshell | Offensive |  | |
