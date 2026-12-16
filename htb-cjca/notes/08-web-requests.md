@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 7 of 8 sections | Foundations | 2026-12-16 |
+| Done, all 8 sections | Foundations | 2026-12-16 |
 
 ## Sections
 
-What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates; the parts of a request and a response, read with `curl -v`, by hand with `nc`, and in the browser's developer tools; the five groups of headers and setting them with curl; request methods and status codes; GET with query strings and Basic authentication, and repeating a page's request with curl; POST, form logins, session cookies and JSON bodies.
+What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates; the parts of a request and a response, read with `curl -v`, by hand with `nc`, and in the browser's developer tools; the five groups of headers and setting them with curl; request methods and status codes; GET with query strings and Basic authentication, and repeating a page's request with curl; POST, form logins, session cookies and JSON bodies; CRUD operations on a REST API.
 
 ## Key concepts (my words)
 
@@ -312,6 +312,29 @@ Mistakes I made on purpose to see what happens:
 | A shell variable inside a single quoted body | It was sent literally as `$T`. Double quotes with escaped inner quotes, or a body file with `-d @file`, solved it |
 | `-L` straight after the login | The session was lost on the redirect and the login page came back. Adding `-b ''` turned on curl's cookie handling and the redirect kept the session |
 
+### CRUD APIs (section 8)
+
+An API lets programs talk to an application directly, usually in JSON instead of HTML. A REST API puts the resource in the URL and uses the method to say what to do with it, which covers the four basic operations on stored data (CRUD):
+
+| Operation | Method | On my test API |
+|---|---|---|
+| Create | `POST` | A new city from a JSON body, answered with `201` |
+| Read | `GET` | One city, or every city whose name contains the text |
+| Update | `PUT` replaces a record, `PATCH` changes part of it | A rename removed the old name and added the new one |
+| Delete | `DELETE` | Answered `204`, and the city was gone |
+
+I built a small city API in a container to try each one with `curl -X`, plus `jq` to read the JSON (`jq -r '.[].city_name'` lists just the names). The API also used `409 Conflict` when a city already existed and `404` when updating or deleting one that didn't.
+
+| What I ran | What happened |
+|---|---|
+| `PUT` with only the name in the body | The other field was wiped, because PUT replaces the whole record. `PATCH` changed one field and left the rest |
+| A city name with a space in the URL | curl exit code 3 until I wrote it as `%20` |
+| A JSON body without the content type header | Rejected, same as with POST |
+| `DELETE` | Immediate and permanent. Reading the record first is the only backup |
+| `jq` on an empty result | Printed `null` and still exited 0, so scripts should check for it |
+
+An API with no access control lets anyone change or delete its data with a single request. Real APIs check a session or a token on every call.
+
 ## How it connects
 
 | Track | Link |
@@ -320,5 +343,6 @@ Mistakes I made on purpose to see what happens:
 | CJCA module 4 | The hosts file, quoting and exit codes come from Linux Fundamentals |
 | AoC 2026 | [Day 15](../../advent-of-cyber-2026/day-15.md) read an `Authorization: Basic` header out of a packet capture; here I watched curl create one |
 | ISC2 CC | Ports, protocols and DNS (Domain 4); encryption and certificates (Domain 5) |
+| Next | Module 9, Introduction to Web Applications, builds on these requests |
 
 [Back to the module list](../README.md)
