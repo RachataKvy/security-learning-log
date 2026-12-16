@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 2 of 8 sections | Foundations | 2026-12-16 |
+| In progress, 3 of 8 sections | Foundations | 2026-12-16 |
 
 ## Sections
 
-What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates.
+What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates; the parts of a request and a response, read with `curl -v`, by hand with `nc`, and in the browser's developer tools.
 
 ## Key concepts (my words)
 
@@ -127,6 +127,46 @@ Edge cases from the run:
 | `https://` against a plain HTTP port | Exit 35, "wrong version number" |
 | `http://` against an HTTPS port | Exit 56, connection reset |
 | `-v` together with `-k` | Still printed that the certificate was self-signed, "continuing anyway" |
+
+### Requests and responses (section 3)
+
+In HTTP/1.x a request and a response have the same shape: a first line, some `Name: value` header lines, an empty line, and then an optional body.
+
+| | First line | Then |
+|---|---|---|
+| Request | Method, path, version, as in `GET /index.html HTTP/1.1` | Headers such as `Host` and `User-Agent`, an empty line, a body if data is being sent |
+| Response | Version, status code, reason, as in `HTTP/1.1 200 OK` | Headers such as `Content-Type` and `Server`, an empty line, the page or file itself |
+
+I installed Apache in a test container and watched one exchange with `curl -v`. Lines starting with `>` were sent and lines starting with `<` were received:
+
+```shell-session
+$ curl -v http://shop.example.com/
+> GET / HTTP/1.1
+> Host: shop.example.com
+> User-Agent: curl/8.14.1
+> Accept: */*
+>
+< HTTP/1.1 200 OK
+< Server: Apache/2.4.72 (Debian)
+< Content-Length: 22
+< Content-Type: text/html
+<
+<h1>Example Shop</h1>
+```
+
+(I trimmed a few response headers.) The `Server` header names the software and its exact version, which helps anyone looking for a known vulnerability. Setting `ServerTokens Prod` in Apache cut it down to just `Server: Apache` in my test.
+
+Since HTTP/1.1 is plain text, I could also type the request myself and pipe it into `nc`. That made the format rules obvious, because breaking them got clear errors from Apache:
+
+| What I sent | Apache answered |
+|---|---|
+| A correct request with CRLF line endings | `200 OK` and the page |
+| HTTP/1.1 without a `Host` header | `400 Bad Request` |
+| Lines ending in `\n` only | `400 Bad Request` |
+| The method in lowercase (`get`) | `501 Not Implemented`, because methods are case sensitive |
+| Headers with no empty line after them | Nothing, the server kept waiting |
+
+In a browser, the same information is in the developer tools: open them with F12, go to the Network tab and reload. Each row is one request, and clicking it shows the request and response headers and the body. A web proxy such as Burp Suite or OWASP ZAP goes one step further and can stop a request and change it before it is sent.
 
 ## How it connects
 
