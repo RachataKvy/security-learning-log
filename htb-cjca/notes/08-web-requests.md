@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 1 of 8 sections | Foundations | 2026-12-16 |
+| In progress, 2 of 8 sections | Foundations | 2026-12-16 |
 
 ## Sections
 
-What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`.
+What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates.
 
 ## Key concepts (my words)
 
@@ -87,6 +87,47 @@ Things that caught me out when I tried edge cases:
 | `-O` on a URL ending in `/` | curl 8.14 saved it as `curl_response` | Give a name with `-o` when the URL has no file name |
 | `-v` with output redirected to a file | Only the body went into the file | The verbose lines go to stderr |
 
+### HTTPS (section 2)
+
+HTTPS is ordinary HTTP carried inside TLS. TLS encrypts the traffic, stops it being changed on the way, and proves the server's identity with a certificate. The default port is 443.
+
+To see the difference for myself, I sniffed the same request (with a username and password in a Basic auth header) on the loopback interface with `tcpdump`. Over HTTP the capture showed the request line, the `Authorization` header and the page. Over HTTPS the header and the page were gone from the capture, but the host name `shop.example.com` still showed up once. The client sends it unencrypted in the first handshake message (the SNI field) so the server can pick the right certificate. HTTPS hides what you send, but an observer can still tell which site you went to.
+
+A typical visit goes like this:
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    C->>S: GET /login over plain http, port 80
+    S-->>C: 301 Moved Permanently, Location https://...
+    C->>S: TLS Client hello
+    S-->>C: Server hello and certificate
+    Note over C: Is the certificate trusted, for this name, in date?
+    C->>S: Encrypted GET /login
+    S-->>C: Encrypted 200 OK and the page
+```
+
+That first plain HTTP request is the weak point. Someone in the middle can answer it themselves and keep the victim on plain HTTP while they talk HTTPS to the real site, which is called a downgrade attack. HSTS, a response header that tells the browser to use only HTTPS for that site from then on, closes the gap.
+
+`curl` speaks HTTPS on its own and checks the certificate. My test server used a self-signed certificate, so curl refused with exit code 60. The options that matter:
+
+| Option | Does |
+|---|---|
+| `-k` | Skips the certificate check. The traffic is still encrypted, but you can no longer be sure who is on the other end |
+| `--cacert file` | Trusts one specific certificate and keeps every other check (my addition, the cleaner fix) |
+| `-L` | Follows the redirect from http to https |
+| `-v` | Prints the handshake steps and the certificate's subject, issuer and dates |
+
+Edge cases from the run:
+
+| What I ran | What happened |
+|---|---|
+| `-L` on a redirect to a self-signed HTTPS page | The redirect was followed, then exit 60 at the certificate check. `-Lk` worked |
+| `https://` against a plain HTTP port | Exit 35, "wrong version number" |
+| `http://` against an HTTPS port | Exit 56, connection reset |
+| `-v` together with `-k` | Still printed that the certificate was self-signed, "continuing anyway" |
+
 ## How it connects
 
 | Track | Link |
@@ -94,6 +135,6 @@ Things that caught me out when I tried edge cases:
 | CJCA module 7 | PowerShell's `Invoke-WebRequest` did the same job on Windows; this module uses `curl`, which also ships with Windows as `curl.exe` |
 | CJCA module 4 | The hosts file, quoting and exit codes come from Linux Fundamentals |
 | AoC 2026 | [Day 15](../../advent-of-cyber-2026/day-15.md) read an `Authorization: Basic` header out of a packet capture; here I watched curl create one |
-| ISC2 CC | Ports, protocols and DNS (Domain 4) |
+| ISC2 CC | Ports, protocols and DNS (Domain 4); encryption and certificates (Domain 5) |
 
 [Back to the module list](../README.md)
