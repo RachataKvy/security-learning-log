@@ -4,7 +4,7 @@ The Hack The Box Academy job-role path (20 modules), followed by HTB's practical
 
 > Notes here are **concepts in my own words**. Hack The Box only allows published solutions for retired content and free Tier 0 modules, so there are no module answers here, and nothing about the exam.
 
-## Progress (updated 2026-12-12)
+## Progress (updated 2026-12-16)
 
 | # | Module | Area | Status | Notes |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ The Hack The Box Academy job-role path (20 modules), followed by HTB's practical
 | 5 | Introduction to Bash Scripting | Foundations | ✅ done | [notes](notes/05-bash-scripting.md) |
 | 6 | Windows Fundamentals | Foundations | ✅ done | [notes](notes/06-windows-fundamentals.md) |
 | 7 | Introduction to Windows Command Line | Foundations | ✅ done | [notes](notes/07-windows-command-line.md) |
-| 8 | Web Requests | Foundations |  | |
+| 8 | Web Requests | Foundations | 🟡 1 / 8 sections | [notes](notes/08-web-requests.md) |
 | 9 | Introduction to Web Applications | Foundations |  | |
 | 10 | Introduction to Penetration Testing | Offensive |  | |
 | 11 | Pentest in a Nutshell | Offensive |  | |

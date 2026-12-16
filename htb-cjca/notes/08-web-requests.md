@@ -1,0 +1,99 @@
+# Module 8: Web Requests
+
+| Status | Area | Updated |
+|---|---|---|
+| In progress, 1 of 8 sections | Foundations | 2026-12-16 |
+
+## Sections
+
+What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`.
+
+## Key concepts (my words)
+
+All examples below ran in a throwaway Debian 13 container against a small test server I wrote. The name `shop.example.com` points at 127.0.0.1 inside that container, so no real site was contacted.
+
+### HTTP, URLs and curl (section 1)
+
+HTTP is the protocol most web traffic uses. A client such as a browser or `curl` sends a request for a resource (a page, an image, a file), and the server sends back a response with a status and the content. Plain HTTP listens on port 80 by default and travels as readable text.
+
+A URL tells the client where that resource is. This is my own example URL broken into its parts:
+
+```
+http://alice:secret@shop.example.com:8080/orders.php?id=7&view=full#totals
+```
+
+| Part | In my example | What it does |
+|---|---|---|
+| Scheme | `http://` | Which protocol to speak |
+| User info | `alice:secret@` | Optional credentials, rarely used |
+| Host | `shop.example.com` | Name or IP of the server |
+| Port | `:8080` | Optional; defaults to 80 for http and 443 for https |
+| Path | `/orders.php` | Which resource; defaults to `/` |
+| Query string | `?id=7&view=full` | Parameters as `name=value` pairs joined by `&` |
+| Fragment | `#totals` | A position inside the page, used by the browser and never sent to the server |
+
+Before any HTTP is sent, the name has to become an IP address. The computer checks its own cache and its hosts file first (`/etc/hosts` on Linux) and only asks a DNS server if those don't know the name. Then it connects to that IP and asks for the path.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser or curl
+    participant H as Cache and hosts file
+    participant D as DNS server
+    participant W as Web server
+    B->>H: Do I know shop.example.com?
+    alt found locally
+        H-->>B: IP address
+    else not found
+        B->>D: Where is shop.example.com?
+        D-->>B: IP address
+    end
+    B->>W: GET / HTTP/1.1
+    W-->>B: HTTP/1.1 200 OK and the page
+```
+
+`curl` sends requests from the command line and prints the raw response instead of rendering it. The options I used most:
+
+| Option | Does |
+|---|---|
+| (none) | Prints the response body |
+| `-O` | Saves to a file named after the remote file |
+| `-o name` | Saves to a file with the name you give |
+| `-s` | Hides the progress meter and error text |
+| `-i` | Shows the response headers and the body |
+| `-I` | Shows the headers only, using a HEAD request |
+| `-v` | Shows the full request and response, prefixed with `>` and `<` |
+| `-h` | Short help; `--help all` lists every option |
+
+The verbose view was the most useful. It showed that the fragment never leaves the client, and that putting `user:password@` in a URL turns into an `Authorization: Basic` header, which is only Base64 and decodes straight back to the password. The output below is trimmed to the request:
+
+```shell-session
+$ curl -sv 'http://alice:secret@shop.example.com:8080/orders.php?id=7&view=full#totals' -o /dev/null
+* Server auth using Basic with user 'alice'
+> GET /orders.php?id=7&view=full HTTP/1.1
+> Host: shop.example.com:8080
+> Authorization: Basic YWxpY2U6c2VjcmV0
+> User-Agent: curl/8.14.1
+> Accept: */*
+```
+
+Things that caught me out when I tried edge cases:
+
+| What I ran | What happened | Lesson |
+|---|---|---|
+| A URL with `&` and no quotes | The shell cut the URL at `&`, ran curl in the background and treated the rest as a separate command | Always put URLs in single quotes |
+| A request for a missing page | curl printed the 404 body and still exited with 0 | Add `-f` in scripts so HTTP errors give a non zero exit code |
+| A page that redirects | curl printed the short redirect body and stopped | Add `-L` to follow redirects |
+| Square brackets in a query | curl sent one request per value in the range | curl treats `[1-2]` as a pattern; `-g` turns that off |
+| `-O` on a URL ending in `/` | curl 8.14 saved it as `curl_response` | Give a name with `-o` when the URL has no file name |
+| `-v` with output redirected to a file | Only the body went into the file | The verbose lines go to stderr |
+
+## How it connects
+
+| Track | Link |
+|---|---|
+| CJCA module 7 | PowerShell's `Invoke-WebRequest` did the same job on Windows; this module uses `curl`, which also ships with Windows as `curl.exe` |
+| CJCA module 4 | The hosts file, quoting and exit codes come from Linux Fundamentals |
+| AoC 2026 | [Day 15](../../advent-of-cyber-2026/day-15.md) read an `Authorization: Basic` header out of a packet capture; here I watched curl create one |
+| ISC2 CC | Ports, protocols and DNS (Domain 4) |
+
+[Back to the module list](../README.md)
