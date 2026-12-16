@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 4 of 8 sections | Foundations | 2026-12-16 |
+| In progress, 5 of 8 sections | Foundations | 2026-12-16 |
 
 ## Sections
 
-What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates; the parts of a request and a response, read with `curl -v`, by hand with `nc`, and in the browser's developer tools; the five groups of headers and setting them with curl.
+What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates; the parts of a request and a response, read with `curl -v`, by hand with `nc`, and in the browser's developer tools; the five groups of headers and setting them with curl; request methods and status codes.
 
 ## Key concepts (my words)
 
@@ -206,6 +206,59 @@ Edge cases from the run:
 | `-H 'Host: other.example.net'` | The server saw the new host name, which is how you reach another site on the same IP |
 | `-b 'nofile'` with no `=` | No cookie was sent, because curl read it as a file name |
 | A cookie file saved with `-c` | The HttpOnly cookie sat on a line starting `#HttpOnly_`, which looks like a comment but still works with `-b` |
+
+### Methods and status codes (section 5)
+
+The method is the first word of the request line. Browsers mostly use `GET` (fetch something, with any extra data in the query string) and `POST` (send data in the body, such as a login form or a file). The others are `HEAD` (headers only, handy to check a file's size), `PUT` (create or replace a resource), `DELETE` (remove one), `OPTIONS` (ask which methods are accepted) and `PATCH` (change part of a resource). MDN has the [full list of methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods).
+
+On a normal static file, my Apache test server accepted `GET`, `HEAD` and `POST` and answered `PUT`, `DELETE` and `PATCH` with `405 Method Not Allowed` plus an `Allow: GET,POST,OPTIONS,HEAD` header. Then I switched on WebDAV for one folder without any login, to see why open `PUT` and `DELETE` are dangerous:
+
+```shell-session
+PUT /uploads/evil.txt          -> 201
+GET it                         -> uploaded by anyone
+PUT again (overwrite)          -> 204
+DELETE /uploads/evil.txt       -> 204
+GET it after delete            -> 404
+```
+
+Anyone could create, overwrite and delete files there. Oddly, an `OPTIONS` request to that folder did not list `PUT` even though it worked, so the `Allow` header is only a hint.
+
+The status code is the three digit number in the response's first line, and its first digit gives the class:
+
+```mermaid
+flowchart LR
+    R["Status code"] --> A["1xx information"]
+    R --> B["2xx success"]
+    R --> C["3xx redirect"]
+    R --> D["4xx problem with the request"]
+    R --> E["5xx problem on the server"]
+```
+
+I made Apache produce each common code so I could see it for real:
+
+| Code | How I triggered it |
+|---|---|
+| `100 Continue` | curl asked for it on its own before sending a 2 MB POST |
+| `200 OK` | A normal `GET` |
+| `201 Created`, `204 No Content` | WebDAV `PUT` of a new file, then an overwrite and a `DELETE` |
+| `301`, `302` | `Redirect` rules; both came with a `Location` header |
+| `400 Bad Request` | A hand typed request with the wrong line endings |
+| `401 Unauthorized` | A folder behind Basic auth |
+| `403 Forbidden` | A folder set to deny everyone |
+| `404 Not Found` | A path that doesn't exist |
+| `405 Method Not Allowed` | `PUT` on a static file |
+| `500 Internal Server Error` | One invalid line in a `.htaccess` file |
+
+MDN also lists [every status code](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status).
+
+In curl, `-X` sets the method, `-d` sends a body and switches to `POST`, and `-I` sends `HEAD`. Things that surprised me:
+
+| What I ran | What happened |
+|---|---|
+| `-X HEAD` | curl waited for a body that never came, gave up after 5 seconds with exit code 18, and printed a warning to use `-I` |
+| `-X GET -d 'q=1'` | curl sent a GET with a form body attached |
+| `-L -d 'u=a'` on a URL that answers `302` | The first request was POST, the followed one was GET. curl, like browsers, switches to GET after a 301, 302 or 303 |
+| A request for a missing page | The 404 came with a full HTML error page that named the Apache version |
 
 ## How it connects
 
