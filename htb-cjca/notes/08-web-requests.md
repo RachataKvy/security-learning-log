@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 3 of 8 sections | Foundations | 2026-12-16 |
+| In progress, 4 of 8 sections | Foundations | 2026-12-16 |
 
 ## Sections
 
-What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates; the parts of a request and a response, read with `curl -v`, by hand with `nc`, and in the browser's developer tools.
+What HTTP is, the parts of a URL, how a browser gets from a typed name to a rendered page, and sending requests with `curl`; HTTPS, the TLS handshake, the redirect from HTTP and how `curl` handles certificates; the parts of a request and a response, read with `curl -v`, by hand with `nc`, and in the browser's developer tools; the five groups of headers and setting them with curl.
 
 ## Key concepts (my words)
 
@@ -167,6 +167,43 @@ Since HTTP/1.1 is plain text, I could also type the request myself and pipe it i
 | Headers with no empty line after them | Nothing, the server kept waiting |
 
 In a browser, the same information is in the developer tools: open them with F12, go to the Network tab and reload. Each row is one request, and clicking it shows the request and response headers and the body. A web proxy such as Burp Suite or OWASP ZAP goes one step further and can stop a request and change it before it is sent.
+
+### Headers (section 4)
+
+Headers are the `Name: value` lines between the first line and the empty line. They describe everything about a message except the content itself. They fall into five groups:
+
+| Group | Examples | About |
+|---|---|---|
+| General | `Date`, `Connection` | The message itself, in either direction |
+| Entity | `Content-Type`, `Content-Length`, `Content-Encoding` | The body: its format, size and compression |
+| Request | `Host`, `User-Agent`, `Referer`, `Accept`, `Cookie`, `Authorization` | Who is asking, from where, and with what credentials |
+| Response | `Server`, `Set-Cookie`, `WWW-Authenticate` | The server, cookies to store, which login it wants |
+| Security | `Content-Security-Policy`, `Strict-Transport-Security`, `Referrer-Policy` | Rules the browser must follow for this site |
+
+On my Apache test server I added the security headers and a cookie with `mod_headers`, and protected one folder with a password. A request to that folder came back `401 Unauthorized` with `WWW-Authenticate: Basic realm="Admin area"`, and `curl -u` got through. Compression showed up in the entity headers: the same text file arrived as 3,351 bytes plain and as 218 bytes once curl asked for gzip with `--compressed`.
+
+curl can set any request header with `-H`, and it has shortcuts for the common ones:
+
+| Option | Sets |
+|---|---|
+| `-H 'Name: value'` | Any header, and it can be repeated |
+| `-A` | `User-Agent` |
+| `-e` | `Referer` |
+| `-b` | `Cookie`, from `name=value` text or from a cookie file |
+| `-c` | Saves cookies the server sets into a file (my addition) |
+| `-u` | `Authorization` for Basic auth |
+
+A page usually triggers many requests. After the HTML, the browser fetches styles, scripts and images, and scripts can make more requests while the page is open. curl doesn't run JavaScript, so on a test page whose script loaded a text file, the text never appeared in curl's output. The browser's Network tab lists every one of those requests, and each row's Response tab shows what came back. Once you know a URL, curl can request it directly.
+
+Edge cases from the run:
+
+| What I ran | What happened |
+|---|---|
+| `-H 'User-Agent:'` with nothing after the colon | curl left the header out completely |
+| `-H 'X-Empty;'` | curl sent the header with an empty value |
+| `-H 'Host: other.example.net'` | The server saw the new host name, which is how you reach another site on the same IP |
+| `-b 'nofile'` with no `=` | No cookie was sent, because curl read it as a file name |
+| A cookie file saved with `-c` | The HttpOnly cookie sat on a line starting `#HttpOnly_`, which looks like a comment but still works with `-b` |
 
 ## How it connects
 
