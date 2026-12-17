@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 12 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 13 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal; web servers and HTTP status codes.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal; web servers and HTTP status codes; relational and NoSQL databases.
 
 ## Key concepts (my words)
 
@@ -451,6 +451,45 @@ Every response starts with a status code. The first digit gives the family: 1xx 
 | A 502 came from a perfectly healthy nginx | A proxy sits in front, so there is a second server to learn about |
 | The default 404 pages looked different on each server | Error pages fingerprint the server even when headers are trimmed |
 | A made up method got 405 rather than 400 | Each server reacts to odd input in its own way |
+
+### Databases (section 13)
+
+The database keeps everything a web app has to remember. The back end code connects to it with its own account, sends queries and builds pages from the results. There are two broad families.
+
+| | Relational (SQL) | Non relational (NoSQL) |
+|---|---|---|
+| Shape | Tables of rows and columns with a fixed schema | Key and value pairs, JSON documents, wide columns or graphs |
+| Links | Primary and foreign keys joined in queries | Usually nested inside one record |
+| Checks done by the database | Types, uniqueness, references | Few or none |
+| Examples | MySQL, MariaDB, PostgreSQL, MSSQL, Oracle, SQLite | MongoDB, Redis, Cassandra, Elasticsearch, Neo4j |
+
+I put the same users and posts into SQLite and into Redis inside a container.
+
+```shell-session
+sql> INSERT INTO users VALUES (3,'alice','Another Alice')
+     ERROR: IntegrityError UNIQUE constraint failed: users.username
+sql> INSERT INTO posts VALUES (4, 99, 'orphan post', '2026-12-09')
+     ERROR: IntegrityError FOREIGN KEY constraint failed
+redis> SET user:3 just some text, no structure at all
+     OK
+```
+
+The same input `x' OR '1'='1` went into two versions of a lookup query:
+
+```shell-session
+sql> SELECT username FROM users WHERE username = 'x' OR '1'='1'
+     ('alice',)
+     ('bob',)
+sql> SELECT username FROM users WHERE username = ? ("x' OR '1'='1",)
+```
+
+| What the run showed | Lesson |
+|---|---|
+| SQLite refused a duplicate name, a post for a user that doesn't exist and an unknown column | A schema catches bad data before it is stored |
+| Redis stored plain text where JSON had been | With no schema, the application has to do the checking |
+| Pasting input into the query string returned every user | That is SQL injection; placeholders keep input as data |
+| SQLite stored a number in a text column and "not a date" in a date column, and enforced foreign keys only after `PRAGMA foreign_keys = ON` | Database rules vary by product and setting, so check what is really enforced |
+| Redis had no password and stayed private only because it listened on 127.0.0.1 | Databases left open on the network are a classic source of leaks |
 
 ## How it connects
 
