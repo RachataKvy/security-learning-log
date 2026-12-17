@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 16 of 17 sections | Foundations | 2026-12-17 |
+| Done, all 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal; web servers and HTTP status codes; relational and NoSQL databases; frameworks, query parameters and SOAP versus REST APIs; the four common back end bugs (broken authentication and access control, file upload, command injection, SQL injection) and how each is fixed; looking up public vulnerabilities for the versions a site reveals, and scoring them with CVSS.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal; web servers and HTTP status codes; relational and NoSQL databases; frameworks, query parameters and SOAP versus REST APIs; the four common back end bugs (broken authentication and access control, file upload, command injection, SQL injection) and how each is fixed; looking up public vulnerabilities for the versions a site reveals, and scoring them with CVSS; a closing recap.
 
 ## Key concepts (my words)
 
@@ -606,9 +606,21 @@ AV:N/AC:L/Au:N/C:C/I:C/A:C                       -> 10.0 HIGH     (impact 10.0, 
 | The same CVE often has a different score in v2 and v3, and NVD can list a second score from the vendor | Quote the version and the source with every score |
 | NVD's API returned a metric block my parser did not expect and it crashed | Real data has more shapes than the documentation example |
 
+### Wrap-up (section 17)
+
+A short closing section with no exercise. Looking back, the module went from what a web app is, to what runs in the browser and how that breaks, to what runs on the server and how that breaks. Every bug in it, from leaked comments to SQL injection, comes back to the same rule: the server must not trust anything the client sends, including cookies, headers, uploaded files and the JavaScript that checked the input first.
+
+| Sections | Bugs | Fixes I saw work |
+|---|---|---|
+| 7 to 10 | Data left in the page, HTML injection, XSS, CSRF | Keep secrets on the server, encode output, avoid `innerHTML` with input, CSRF tokens and SameSite cookies |
+| 11 to 14 | Version leaks, unprotected API methods, guessable ids | Hide versions, check access on every route and method |
+| 15 | Broken authentication and access control, file upload, command injection, SQL injection | Server side sessions, upload allow lists, input validation and quoting, prepared statements |
+| 16 | Known vulnerabilities in shared components | Patch, and rank fixes by severity and by whether they are exploited |
+
 ## How it connects
 
 - [AoC 2026 day 9](../../advent-of-cyber-2026/day-09.md) covered IDOR, which section 1 showed again in my own lab.
 - Builds on [module 8, Web Requests](08-web-requests.md): the requests, headers and methods from there are how a browser talks to every web application in this module.
+- Leads into module 10, Introduction to Penetration Testing, where these bugs become things to look for in a structured test.
 
 <!-- Rules: no section answers, no copied module text or screenshots, nothing about the exam. -->
