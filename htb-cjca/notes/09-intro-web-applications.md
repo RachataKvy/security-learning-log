@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 5 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 6 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it.
 
 ## Key concepts (my words)
 
@@ -243,6 +243,35 @@ CSS has no logic, yet it still matters for security:
 | A paragraph hidden with `display: none` was still in the page source | Hiding something is not the same as removing it |
 | A stylesheet with attribute selectors made the browser request `/leak?first=7` for an input whose value began with 7 | Injected CSS can leak values such as tokens with no JavaScript at all |
 | My own debug script printed tag text with `insertAdjacentHTML` and the browser rendered it as a real heading | Inserting strings as HTML is HTML injection; text belongs in `textContent` |
+
+### JavaScript (section 6)
+
+JavaScript is the behaviour layer of the front end. It runs in the user's browser, reacts to clicks and typing, changes the DOM without a reload, and calls the back end for data with `fetch` (often called AJAX). The same language also runs on servers through Node.js. Most sites build on a framework or library such as React, Angular, Vue or jQuery, and the file names and versions they leave behind tell a tester what the site runs.
+
+My lab page had an empty list that a script filled from a JSON file. The script was deliberately bad: it carried an API key, used `innerHTML` for one list and `textContent` for another, and hid an admin link with a variable set in the browser.
+
+```shell-session
+$ curl -s http://127.0.0.1:8000/ | grep -E 'list|safe'
+  <ul id="list"></ul>
+  <ul id="safe"></ul>
+
+$ grep -E 'GET /(app|api)' srv.log | cut -d'"' -f2
+GET /app.js HTTP/1.1
+GET /api/products.json?key=demo-key-0000-not-real HTTP/1.1
+
+$ curl -s -w '[%{http_code}]\n' http://127.0.0.1:8000/admin.html
+<h1>Admin panel</h1><p>Refund any order</p>
+[200]
+```
+
+| What the run showed | Lesson |
+|---|---|
+| curl saw empty lists, while headless Chromium's DOM had every product | Pages built by scripts need a browser or the Network tab to inspect |
+| One product name carried an element with an error handler, and the page title changed when `innerHTML` inserted it | Writing data into the page as HTML lets it run code (DOM based XSS) |
+| The `textContent` list showed the same name as harmless text | Insert data as text, never as markup |
+| The API key showed up in `app.js` and in the request URL | Anything in front end code belongs to every visitor |
+| Reading `app.js` revealed the API path | Script files map out the back end for a tester |
+| The admin page answered 200 although the link was hidden | Hiding a link is not access control; the server has to check |
 
 ## How it connects
 
