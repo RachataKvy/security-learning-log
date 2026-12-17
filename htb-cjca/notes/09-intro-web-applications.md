@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 8 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 9 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them.
 
 ## Key concepts (my words)
 
@@ -328,6 +328,37 @@ INPUT: <script>document.title="ran"</script>
 | A form pointing at an outside address appeared as a working login box | HTML injection alone is enough for phishing inside a trusted site |
 | An unclosed tag was closed by the browser | Half a payload still works |
 | PHP's `htmlspecialchars` printed the tags as text while a plain `echo` rendered them | Encode on output, on the server as well as in scripts |
+
+### Cross-site scripting (section 9)
+
+Cross-site scripting (XSS) is HTML injection where the injected markup runs JavaScript in the victim's browser, as if the site itself wrote it. That script runs with the victim's session, so it can read the page, read cookies that lack the `HttpOnly` flag, act as the user or draw a fake form. It comes in three forms:
+
+| Type | Where the payload lives | Who it reaches |
+|---|---|---|
+| Reflected | In the request, echoed straight back in the response | Someone who opens a crafted link |
+| Stored | Saved on the server (a comment, a profile) | Everyone who views that page |
+| DOM based | The page's own script reads part of the URL and writes it into the page | Someone who opens a crafted link; the server never sees it |
+
+I built one of each in a container and loaded them in headless Chromium. To keep the lab harmless, every payload only set the page title to a marker I read back, instead of touching a cookie or sending anything out.
+
+```shell-session
+=== Reflected: input echoed into the page body ===
+<title>FIRED</title>        <- the stubbed alert ran, so the handler fired
+You searched for: [image element with a failing source + onerror]   <- rendered as a real tag
+Safe: [the same text, HTML-encoded]                                 <- shown as plain text
+
+=== DOM based: value taken from the URL fragment ===
+<title>FIRED</title>        <- fired again, server never involved
+```
+
+| What the run showed | Lesson |
+|---|---|
+| The marker fired in the reflected, attribute and DOM cases | Any place that reflects input unescaped can run script |
+| The `Safe` line, printed with PHP `htmlspecialchars`, stayed text | Output encoding for the right context is the core fix |
+| A broken image's `onerror` fired every time | Blocking only `<script>` is not enough; event handlers run too |
+| A payload landing inside an attribute needed to close that attribute first | The break-out depends on where the input lands |
+
+Defences stack: encode on output for the exact context, set session cookies `HttpOnly` so script can't read them, and a Content-Security-Policy that blocks inline and injected scripts. Frameworks that auto-escape, and using `textContent` instead of `innerHTML`, remove most of the sinks.
 
 ## How it connects
 
