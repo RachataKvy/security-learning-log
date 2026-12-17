@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 1 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 2 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself.
 
 ## Key concepts (my words)
 
@@ -57,6 +57,60 @@ created user 1044 with role admin
 | A missing or non numeric ID crashed the handler | Bad input handling is a security problem too |
 | Sending the field twice still made an admin | Which duplicate wins depends on the framework |
 | The old v1 route still leaked after v2 was fixed | Every route and API version needs the same fix |
+
+### How a web application is laid out (section 2)
+
+A web app can be described three ways: the infrastructure it runs on (which machines, and which database it needs), the components it talks to, and the architecture that ties those components together.
+
+The hosting layouts go from simple to resilient.
+
+| Layout | Trade off |
+|---|---|
+| Clients talking to a server | The base of everything else |
+| App and database on one server | Cheap and simple, but one breach or one outage takes everything on that box |
+| Several app servers sharing one database | The data sits on its own server, but that database is still a single point of failure |
+| Several app servers and several databases | Survives failures and limits what one breach reaches, at the cost of complexity and keeping data in sync |
+
+I ran the last two layouts in a container with tiny Python app servers, SQLite files and a round robin load balancer. With one shared database, a note saved through one server was read back through the other. With a database per server and nothing copying between them, the same request returned the note on one call and an empty list on the next.
+
+```shell-session
+$ curl -s -d 'order 8' localhost:8090/
+{"server": "web3", "saved": "order 8"}
+$ curl -s localhost:8090/
+{"server": "web4", "db": "/tmp/db4.db", "notes": []}
+$ curl -s localhost:8090/
+{"server": "web3", "db": "/tmp/db3.db", "notes": ["order 8"]}
+```
+
+Most designs split the app into three tiers.
+
+```mermaid
+flowchart TB
+    P["Presentation: what the browser gets (HTML, CSS, JavaScript)"]
+    A["Application: handles each request and decides what is allowed"]
+    D["Data: stores and returns the data"]
+    P <--> A <--> D
+```
+
+Behind the application tier there can be a web server, the app's own logic, databases, outside services such as payments or email, and links to the organisation's other systems. Two common ways to build that tier:
+
+| Style | Idea | Why teams pick it |
+|---|---|---|
+| Microservices | Many small services, each doing one job, talking over APIs | Change, deploy and scale one part at a time; one failure doesn't stop everything |
+| Serverless | Functions run on demand by a cloud provider | No servers to patch or scale yourself |
+
+Some bugs come from the design rather than the code. To see one, I put three services behind a gateway that checked a token and who owned the data. The services behind it checked nothing, because only the gateway was supposed to call them.
+
+```shell-session
+$ curl -s -w '[%{http_code}]\n' -H 'Authorization: Bearer alice-token' localhost:7000/orders/1042
+{"error": "not yours"}
+[403]
+$ curl -s -w '[%{http_code}]\n' localhost:7002/1042
+{"orders": ["laptop"]}
+[200]
+```
+
+Calling the orders service directly skipped every check, and `ss -ltn` showed it listening on all interfaces. Each service has to check access itself and stay off networks it doesn't need.
 
 ## How it connects
 
