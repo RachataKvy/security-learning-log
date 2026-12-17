@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 14 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 15 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal; web servers and HTTP status codes; relational and NoSQL databases; frameworks, query parameters and SOAP versus REST APIs.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal; web servers and HTTP status codes; relational and NoSQL databases; frameworks, query parameters and SOAP versus REST APIs; the four common back end bugs (broken authentication and access control, file upload, command injection, SQL injection) and how each is fixed.
 
 ## Key concepts (my words)
 
@@ -522,6 +522,48 @@ $ curl -s -H 'Content-Type: text/xml' --data '<soap:Envelope ...><GetUser><id>3<
 | An unknown id was echoed back into the error message as HTML | Error messages that repeat input are an injection point |
 | Counting through ids, or calling the list endpoint, returned every user | Sequential ids without an ownership check leak data |
 | `PUT` and `DELETE` worked with no login at all, while `PATCH` gave 405 | Test every method on every route, since write methods are often forgotten |
+
+### Common back end vulnerabilities (section 15)
+
+Front end bugs hurt other users in their browsers. Back end bugs hurt the server: its database, its files and its operating system. They nearly all start the same way, with the back end taking something the user sent and using it directly.
+
+```mermaid
+flowchart LR
+    U["User input"] --> A{Where it ends up}
+    A -->|"login or permission check"| B["Broken authentication<br/>or access control"]
+    A -->|"saved as a file the server can run"| F[Malicious file upload]
+    A -->|"inside a shell command"| C[Command injection]
+    A -->|"inside an SQL query"| S[SQL injection]
+```
+
+| Bug | What goes wrong | OWASP Top 10 (2021) |
+|---|---|---|
+| Broken authentication | The app can be convinced I am another user | A07 |
+| Broken access control | I am logged in as myself but can reach things my role should not | A01 |
+| Malicious file upload | The upload check is fooled and the server later runs my file | A04 |
+| Command injection | Shell characters in my input add commands of my own | A03 |
+| SQL injection | Quotes and keywords in my input change the query | A03 |
+
+I wrote a tiny PHP app with users alice, bob and carol, put each bug in on purpose, and tried it with curl. A few lines from the run:
+
+```shell-session
+$ curl -s --data-urlencode "username=carol' -- " -d 'password=x' http://127.0.0.1:8000/login.php
+Welcome carol (role admin)
+$ curl -s -b 'role=admin' http://127.0.0.1:8000/admin.php
+Admin panel: 3 users, export button here
+$ curl -s 'http://127.0.0.1:8000/ping.php?ip=127.0.0.1|id'
+uid=0(root) gid=0(root) groups=0(root)
+```
+
+| What the run showed | Lesson |
+|---|---|
+| The classic always-true login (`' or '1'='1`) logged me in as the first row in the table, which was not the admin | An injected condition returns every row and the app picks one; naming a user and commenting out the rest is more precise |
+| The same login payload against a prepared statement failed | Sending the query and the data separately is the real fix for SQL injection |
+| A numeric parameter with no quotes was injectable too | SQL injection is about where input lands, not only about quote characters |
+| Changing a role cookie opened the admin page | Roles kept on the client can be edited; keep them in the server session |
+| An upload check that read only the Content-Type header let a `.php` file through, and the server ran it | The client writes that header; check extensions and contents on the server and store uploads where scripts cannot run |
+| `;`, `&&`, a newline and `\|` each added a command after ping; `$( )` ran one inside its argument | Any shell metacharacter works; validating the input as an IP address and quoting it with `escapeshellarg` stopped all of them |
+| An injected command changed what the rest of the developer's pipeline printed | Odd output is often the first sign an injection ran, and some injections print nothing at all |
 
 ## How it connects
 
