@@ -17,7 +17,7 @@ The Hack The Box Academy job-role path (20 modules), followed by HTB's practical
 | 7 | Introduction to Windows Command Line | Foundations | ✅ done | [notes](notes/07-windows-command-line.md) |
 | 8 | Web Requests | Foundations | ✅ done | [notes](notes/08-web-requests.md) |
 | 9 | Introduction to Web Applications | Foundations | ✅ done | [notes](notes/09-intro-web-applications.md) |
-| 10 | Introduction to Penetration Testing | Offensive |  | |
+| 10 | Introduction to Penetration Testing | Offensive | 🟡 0 / 21 sections | [notes](notes/10-intro-penetration-testing.md) |
 | 11 | Pentest in a Nutshell | Offensive |  | |
 | 12 | Network Enumeration with Nmap | Offensive |  | |
 | 13 | Footprinting | Offensive |  | |
