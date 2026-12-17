@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 10 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 11 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal.
 
 ## Key concepts (my words)
 
@@ -394,6 +394,39 @@ I built a toy account app and a second site in a container, both on 127.0.0.1 un
 | `Lax` let the GET through | A GET that changes state stays open to CSRF |
 | The token check refused the request even though the cookie arrived | The token is what actually stops the forgery |
 | The app never saw a `Sec-Fetch-Site` header | Browsers send it only to secure origins, so plain http setups need the `Origin` fallback |
+
+### Back end servers and solution stacks (section 11)
+
+The back end server is the machine and operating system that run the web server, the database and the application code. It can be physical, a virtual machine or a container, in the cloud or on site. A solution stack is the set of parts that run together on it. [Wikipedia](https://en.wikipedia.org/wiki/Solution_stack) defines it as "a set of software subsystems or components needed to create a complete platform", and the common ones are named by their initials:
+
+| Stack | Parts |
+|---|---|
+| LAMP | Linux, Apache, MySQL or MariaDB, PHP (or Perl, Python) |
+| LEMP | Linux, nginx, MySQL or MariaDB, PHP |
+| MAMP | macOS, Apache, MySQL or MariaDB, PHP |
+| XAMPP | Cross platform bundle of Apache, MariaDB, PHP and Perl |
+| MEAN, MERN | MongoDB, Express, Node.js, with Angular or React on the front |
+
+For a tester the stack decides which default files, database syntax and known vulnerabilities are worth checking. I installed a real LAMP stack in a container (Apache 2.4.72, PHP 8.4.28, MariaDB 11.8.9) and looked at it from outside:
+
+```shell-session
+$ curl -sI http://127.0.0.1/ | grep -iE '^(server|x-powered-by)'
+Server: Apache/2.4.72 (Debian)
+X-Powered-By: PHP/8.4.28
+```
+
+After setting `ServerTokens Prod`, `ServerSignature Off` and `expose_php = Off`:
+
+```shell-session
+$ curl -sI http://127.0.0.1/ | grep -iE '^(server|x-powered-by)'
+Server: Apache
+```
+
+| What the run showed | Lesson |
+|---|---|
+| Two headers and the 404 page named the web server, the language and their exact versions | Default installs announce their stack |
+| After hardening, a `.php` page still answered | File extensions and behaviour give the stack away even without banners |
+| The database listened on 127.0.0.1 only while Apache listened on every interface | The database should never face the network directly |
 
 ## How it connects
 
