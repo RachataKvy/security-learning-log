@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 7 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 8 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding.
 
 ## Key concepts (my words)
 
@@ -296,6 +296,38 @@ SCRIPT FILE: /login.js
 | The script file had its own comment with an override code | Open every script the page loads |
 
 The fix is to strip comments in the build, keep credentials and internal paths out of anything the browser gets, and remove test accounts before going live.
+
+### HTML injection (section 8)
+
+HTML injection happens when input from a user is put into a page without being cleaned, so the browser treats it as markup. It can happen on the server (a template that prints the value straight into the HTML) or in the browser (a script that writes it with `innerHTML`). An attacker can deface the page, add links that look like part of the site, or draw a fake login form inside the real site. When the injected markup also runs JavaScript, the bug is called cross site scripting, the next section.
+
+My test page greets the user with the `name` value from the URL twice: once through `innerHTML` (`#msg`) and once through `textContent` (`#safe`). A short script copies what a visitor would actually see in `#msg` into the page title, so headless Chromium can report it.
+
+```shell-session
+INPUT: <b>Alice</b>
+<title>SEEN[Hello, Alice]</title>
+<p id="msg">Hello, <b>Alice</b></p>
+<p id="safe">Hello, &lt;b&gt;Alice&lt;/b&gt;</p>
+
+INPUT: <h1 style="color:red">SITE HACKED</h1>
+<title>SEEN[Hello, SITE HACKED]</title>
+<p id="msg">Hello, <h1 style="color:red">SITE HACKED</h1></p>
+<p id="safe">Hello, &lt;h1 style="color:red"&gt;SITE HACKED&lt;/h1&gt;</p>
+
+INPUT: <script>document.title="ran"</script>
+<title>SEEN[Hello,]</title>
+<p id="msg">Hello, <script>document.title="ran"</script></p>
+<p id="safe">Hello, &lt;script&gt;document.title="ran"&lt;/script&gt;</p>
+```
+
+| What the run showed | Lesson |
+|---|---|
+| Tags in the name became real bold text and a red heading | The page trusted input as markup |
+| The same input through `textContent` stayed visible as text | Insert user data as text |
+| A `<script>` block inserted by `innerHTML` did not run | Browsers skip those scripts, but other ways to run code exist, so this is no defence |
+| A form pointing at an outside address appeared as a working login box | HTML injection alone is enough for phishing inside a trusted site |
+| An unclosed tag was closed by the browser | Half a payload still works |
+| PHP's `htmlspecialchars` printed the tags as text while a plain `echo` rendered them | Encode on output, on the server as well as in scripts |
 
 ## How it connects
 
