@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 4 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 5 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data.
 
 ## Key concepts (my words)
 
@@ -210,6 +210,39 @@ URLs only allow a small set of characters. Anything else, and anything with a jo
 | `%253C` decoded once to `%3C` and twice to `<` | Filters that decode a different number of times than the app can be bypassed |
 | Python's parser nested two `<p>` tags that a browser would close | Different parsers build different trees from the same broken HTML |
 | `<P>` and `<B>` were read as `p` and `b` | Tag names ignore case, so naive filters miss mixed case tags |
+
+### CSS (section 5)
+
+CSS decides how the HTML looks. A rule is a selector followed by declarations in braces:
+
+```css
+p.note {
+  color: green;
+  font-size: 16px;
+}
+```
+
+The selector picks elements by tag (`p`), class (`.note`), id (`#warn`), attribute (`input[name=token]`) or a mix. When several rules match one element, the browser uses `!important` first, then specificity (inline style beats an id, an id beats classes, classes beat tags), and only then the order in the file.
+
+I loaded a test page in headless Chromium inside a container and read the styles the browser actually applied:
+
+| Element | Rules that matched | Colour applied |
+|---|---|---|
+| `<p class="note">` | `p` black, `.note` blue, `p.note` green | green |
+| `<p class="note" id="warn">` | the same plus `#warn` red | red |
+| `<p class="note" style="color: orange">` | the same plus an inline style | orange |
+
+A box I set to `width: 300px` with 10px padding and a 2px border measured 324px, because padding and border sit outside the content width unless `box-sizing: border-box` is set.
+
+Frameworks such as Bootstrap and Tailwind supply ready made styles. Their class names (`btn btn-primary`, for example) also tell a tester which framework and often which version a site uses.
+
+CSS has no logic, yet it still matters for security:
+
+| Observation from the lab | Lesson |
+|---|---|
+| A paragraph hidden with `display: none` was still in the page source | Hiding something is not the same as removing it |
+| A stylesheet with attribute selectors made the browser request `/leak?first=7` for an input whose value began with 7 | Injected CSS can leak values such as tokens with no JavaScript at all |
+| My own debug script printed tag text with `insertAdjacentHTML` and the browser rendered it as a real heading | Inserting strings as HTML is HTML injection; text belongs in `textContent` |
 
 ## How it connects
 
