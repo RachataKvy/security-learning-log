@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 11 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 12 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal; web servers and HTTP status codes.
 
 ## Key concepts (my words)
 
@@ -427,6 +427,30 @@ Server: Apache
 | Two headers and the 404 page named the web server, the language and their exact versions | Default installs announce their stack |
 | After hardening, a `.php` page still answered | File extensions and behaviour give the stack away even without banners |
 | The database listened on 127.0.0.1 only while Apache listened on every interface | The database should never face the network directly |
+
+### Web servers and status codes (section 12)
+
+A web server accepts HTTP and HTTPS connections, reads each request and sends back a response. It serves static files itself and passes dynamic work to the application code or to another server behind it. Apache (extended with modules), NGINX (light, and very common as a reverse proxy) and Microsoft's IIS on Windows Server are the big three.
+
+Every response starts with a status code. The first digit gives the family: 1xx informational, 2xx success, 3xx redirect, 4xx client error, 5xx server error. I ran Apache 2.4.72 and nginx 1.26.3 side by side in a container and configured them to produce real codes:
+
+| Code | Meaning | How I produced it |
+|---|---|---|
+| 200 | OK | A normal page |
+| 301 | Moved Permanently | Asking for a folder without its trailing slash |
+| 401 | Unauthorized | A folder behind Basic authentication, no credentials |
+| 403 | Forbidden | An nginx location set to deny everyone |
+| 404 | Not Found | A path that doesn't exist |
+| 405 | Method Not Allowed | `DELETE` or `POST` on a static file, or a made up method |
+| 500 | Internal Server Error | A PHP file calling a function that doesn't exist |
+| 502 | Bad Gateway | nginx proxying to a port where nothing listens |
+
+| What the run showed | Lesson |
+|---|---|
+| 401 and 403 look alike but mean different things | 401 asks who you are; 403 refuses whoever you are |
+| A 502 came from a perfectly healthy nginx | A proxy sits in front, so there is a second server to learn about |
+| The default 404 pages looked different on each server | Error pages fingerprint the server even when headers are trimmed |
+| A made up method got 405 rather than 400 | Each server reacts to odd input in its own way |
 
 ## How it connects
 
