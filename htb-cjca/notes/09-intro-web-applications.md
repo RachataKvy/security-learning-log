@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 2 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 3 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10.
 
 ## Key concepts (my words)
 
@@ -111,6 +111,59 @@ $ curl -s -w '[%{http_code}]\n' localhost:7002/1042
 ```
 
 Calling the orders service directly skipped every check, and `ss -ltn` showed it listening on all interfaces. Each service has to check access itself and stay off networks it doesn't need.
+
+### Front end and back end (section 3)
+
+The front end is the HTML, CSS and JavaScript that run in the user's browser. The whole of it is sent to the user, so anyone can read it. The back end is everything on the server that the user never sees.
+
+| Back end piece | What it does | Examples |
+|---|---|---|
+| Server and operating system | Hosts everything else | Linux, Windows, containers |
+| Web server | Accepts HTTP connections | Apache, NGINX, IIS |
+| Database | Stores the app's data | MySQL, PostgreSQL, MSSQL, MongoDB |
+| Framework | What the app's code is built with | Laravel, ASP.NET, Spring, Django, Express |
+
+For a tester this split decides the approach. Front end code can be read directly. Back end code can only be studied through the requests it accepts and what its responses give away.
+
+Many web bugs come from developers trusting the wrong side, skipping server checks, storing secrets badly or adding security at the end. Those habits line up with the OWASP Top 10 (2021):
+
+| # | Category |
+|---|---|
+| A01 | Broken Access Control |
+| A02 | Cryptographic Failures |
+| A03 | Injection |
+| A04 | Insecure Design |
+| A05 | Security Misconfiguration |
+| A06 | Vulnerable and Outdated Components |
+| A07 | Identification and Authentication Failures |
+| A08 | Software and Data Integrity Failures |
+| A09 | Security Logging and Monitoring Failures |
+| A10 | Server Side Request Forgery |
+
+To see the client side problem, I built a sign up page whose form checks input in the browser. Version 1 of the API trusted those checks. Version 2 checked again on the server and stored passwords as salted scrypt hashes. Skipping the browser with curl:
+
+```shell-session
+$ curl -s -d 'username=<b>x</b>&age=-5&password=123' http://shop.example.com/api/v1/register
+registered <b>x</b>
+$ curl -s -w '[%{http_code}]\n' -d 'username=<b>x</b>&age=-5&password=123' http://shop.example.com/api/v2/register
+bad username
+[400]
+$ sqlite3 -header -column /tmp/shop.db 'SELECT username, age, substr(password,1,40) AS password FROM users'
+username  age  password
+--------  ---  ----------------------------------------
+<b>x</b>  -5   123
+dave      30   correcthorse99
+erin      31   scrypt$3abd277707393bccf70ec11342ed492e$
+```
+
+| What the run showed | Lesson |
+|---|---|
+| Version 1 stored a negative age, markup in the name and a three character password | Browser checks are for convenience; only server checks count |
+| Version 1 kept passwords readable | Anyone who copies the database gets every password |
+| A request for the server's own Python file returned 200 | The code was inside the folder being served (a misconfiguration) |
+| The `Server` header named the exact Python version | Responses leak what the back end runs |
+| An HTML comment I left in the page reached every visitor | Comments are part of what the user downloads |
+| Arabic-Indic digits passed Python's `isdigit()` check | Validate against an exact pattern, then store the converted value |
 
 ## How it connects
 
