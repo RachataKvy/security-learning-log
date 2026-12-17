@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 3 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 4 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding.
 
 ## Key concepts (my words)
 
@@ -164,6 +164,52 @@ erin      31   scrypt$3abd277707393bccf70ec11342ed492e$
 | The `Server` header named the exact Python version | Responses leak what the back end runs |
 | An HTML comment I left in the page reached every visitor | Comments are part of what the user downloads |
 | Arabic-Indic digits passed Python's `isdigit()` check | Validate against an exact pattern, then store the converted value |
+
+### HTML, the page tree and URL encoding (section 4)
+
+HTML gives a page its structure. It is made of elements written as tags, such as `<p>text</p>`, and an opening tag can carry attributes such as `href`, `id` (one unique element) or `class` (a group of elements). Comments like `<!-- note -->` don't show on screen, but every visitor downloads them.
+
+Elements sit inside each other, so every page is a tree. I wrote a short page and printed its tree with Python's HTML parser:
+
+```shell-session
+$ python3 tree.py page.html
+<html>
+  <head>
+    <title>
+      'Example Shop'
+  <body>
+    <h1 id="top">
+      'Welcome'
+    <p class="intro">
+      'Fresh'
+      <b>
+        'deals'
+      'today.'
+    <a href="/search?q=red shoes&size=42">
+      'Search'
+    <!-- staging copy lives at /old-shop/ -->
+```
+
+The browser builds this tree into the DOM, a live version that JavaScript can read and change. That is why the Elements tab in developer tools can differ from View Source. The first shows the page as scripts left it; the second shows what the server sent.
+
+URLs only allow a small set of characters. Anything else, and anything with a job in the URL, is percent encoded as `%` plus the byte in hex. Non ASCII text becomes UTF-8 bytes first, so one Thai letter turns into three codes.
+
+| Character | Encoded | Why |
+|---|---|---|
+| space | `%20` (or `+` in a query) | Not allowed in a URL |
+| `&` | `%26` | Would start a new parameter |
+| `#` | `%23` | Would start the fragment, which the browser never sends |
+| `%` | `%25` | Starts an encoding itself |
+| `é` | `%C3%A9` | Two UTF-8 bytes |
+| `ก` | `%E0%B8%81` | Three UTF-8 bytes |
+
+| What the run showed | Lesson |
+|---|---|
+| curl refused a URL with a raw space and sent nothing | Encode values, or let `--data-urlencode` do it |
+| The server log showed `q=red&blue` with no `#top` | An unencoded `&` splits the value and the fragment stays in the client |
+| `%253C` decoded once to `%3C` and twice to `<` | Filters that decode a different number of times than the app can be bypassed |
+| Python's parser nested two `<p>` tags that a browser would close | Different parsers build different trees from the same broken HTML |
+| `<P>` and `<B>` were read as `p` and `b` | Tag names ignore case, so naive filters miss mixed case tags |
 
 ## How it connects
 
