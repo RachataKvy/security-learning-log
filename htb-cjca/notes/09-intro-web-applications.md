@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 9 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 10 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens.
 
 ## Key concepts (my words)
 
@@ -359,6 +359,41 @@ Safe: [the same text, HTML-encoded]                                 <- shown as 
 | A payload landing inside an attribute needed to close that attribute first | The break-out depends on where the input lands |
 
 Defences stack: encode on output for the exact context, set session cookies `HttpOnly` so script can't read them, and a Content-Security-Policy that blocks inline and injected scripts. Frameworks that auto-escape, and using `textContent` instead of `innerHTML`, remove most of the sinks.
+
+### Cross site request forgery (section 10)
+
+Cross site request forgery (CSRF) gets a logged in user's browser to send a request the user never meant to send. A page on another site submits a hidden form or opens a link, the browser attaches the user's cookies on its own, and the target site carries out the action because the request looks authenticated. Unlike XSS, the attacker can't read the response. They can only cause the action, so the targets are things like changing an email address or a password.
+
+A request is forgeable when it changes something, when cookies are the only proof of who sent it, and when every value in it can be guessed. The [OWASP CSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) puts the defences in this order:
+
+| Defence | Idea |
+|---|---|
+| The framework's built in protection | Use it before writing your own |
+| Synchronizer token | A random value per session placed in each form and checked on every state changing request |
+| Signed double submit cookie | The stateless version, with the token tied to the session by an HMAC |
+| Fetch Metadata and `Origin` | Reject state changing requests that the browser labels as cross site |
+| `SameSite` cookies | Defence in depth, set explicitly |
+| No state changes over GET | GET should only read |
+
+It also warns that XSS on the same site can get past every one of these.
+
+I built a toy account app and a second site in a container, both on 127.0.0.1 under different names, and let headless Chromium play the logged in user. The only change at stake was the display email of my own test account.
+
+| Case | Cookie reached the app | Email changed |
+|---|---|---|
+| No `SameSite` attribute, cookie a few seconds old, cross site form POST | yes | yes |
+| `SameSite=Lax`, cross site form POST | no | no |
+| `SameSite=Lax`, cross site link to a GET that changes the email | yes | yes |
+| `SameSite=Strict`, the same link | no | no |
+| No attribute, cookie older than two minutes, cross site form POST | no | no |
+| Fixed endpoint that checks a per session token, guessed token | yes | no |
+
+| What the run showed | Lesson |
+|---|---|
+| Chromium treats a cookie with no attribute as Lax, but still sent a fresh one on a cross site POST | Chrome keeps a two minute grace period for such cookies, so set `SameSite` explicitly |
+| `Lax` let the GET through | A GET that changes state stays open to CSRF |
+| The token check refused the request even though the cookie arrived | The token is what actually stops the forgery |
+| The app never saw a `Sec-Fetch-Site` header | Browsers send it only to secure origins, so plain http setups need the `Origin` fallback |
 
 ## How it connects
 
