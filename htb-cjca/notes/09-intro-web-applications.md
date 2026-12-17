@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 13 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 14 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal; web servers and HTTP status codes; relational and NoSQL databases.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal; web servers and HTTP status codes; relational and NoSQL databases; frameworks, query parameters and SOAP versus REST APIs.
 
 ## Key concepts (my words)
 
@@ -490,6 +490,38 @@ sql> SELECT username FROM users WHERE username = ? ("x' OR '1'='1",)
 | Pasting input into the query string returned every user | That is SQL injection; placeholders keep input as data |
 | SQLite stored a number in a text column and "not a date" in a date column, and enforced foreign keys only after `PRAGMA foreign_keys = ON` | Database rules vary by product and setting, so check what is really enforced |
 | Redis had no password and stayed private only because it listened on 127.0.0.1 | Databases left open on the network are a classic source of leaks |
+
+### Frameworks and APIs (section 14)
+
+A web framework gives developers ready parts for the back end: URL routing, database access, sessions, templates and some built in protections. Laravel (PHP), Express (Node.js), Django (Python) and Rails (Ruby) are common, and their cookie names and error pages often reveal which one a site uses.
+
+An API is a defined way for one program to ask another for data or an action. The simplest way to pass it arguments is a query string such as `?id=3`. Web APIs mostly come in two styles:
+
+| | SOAP | REST |
+|---|---|---|
+| Format | XML envelope | Usually JSON |
+| Where the action is named | Inside the XML body | URL path plus HTTP method |
+| URLs | Often one endpoint for everything | One URL per resource |
+| Contract | Strict, described in a WSDL file | Looser, often an OpenAPI document |
+
+I wrote one small endpoint in each style with PHP and queried them with curl.
+
+```shell-session
+$ curl -s http://127.0.0.1:8000/api/users/2
+{"name":"bob","role":"customer"}
+$ curl -s -X DELETE http://127.0.0.1:8000/api/users/2
+{"deleted":2}
+$ curl -s -H 'Content-Type: text/xml' --data '<soap:Envelope ...><GetUser><id>3</id></GetUser>...' http://127.0.0.1:8000/soap.php
+...<GetUserResponse><name>carol</name></GetUserResponse>...
+```
+
+| What the run showed | Lesson |
+|---|---|
+| The same parameter sent twice gave PHP's last value | Two layers can read different values from one request |
+| A parameter sent as an array (`id[]=1`) crashed the script with a 500 | Unexpected types are a cheap way to find fragile code |
+| An unknown id was echoed back into the error message as HTML | Error messages that repeat input are an injection point |
+| Counting through ids, or calling the list endpoint, returned every user | Sequential ids without an ownership check leak data |
+| `PUT` and `DELETE` worked with no login at all, while `PATCH` gave 405 | Test every method on every route, since write methods are often forgotten |
 
 ## How it connects
 
