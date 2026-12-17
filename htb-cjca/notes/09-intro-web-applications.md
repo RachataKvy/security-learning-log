@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 15 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 16 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal; web servers and HTTP status codes; relational and NoSQL databases; frameworks, query parameters and SOAP versus REST APIs; the four common back end bugs (broken authentication and access control, file upload, command injection, SQL injection) and how each is fixed.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts; HTML injection and output encoding; the three kinds of cross-site scripting and how to stop them; cross site request forgery, SameSite cookies and CSRF tokens; back end servers, solution stacks and what their banners reveal; web servers and HTTP status codes; relational and NoSQL databases; frameworks, query parameters and SOAP versus REST APIs; the four common back end bugs (broken authentication and access control, file upload, command injection, SQL injection) and how each is fixed; looking up public vulnerabilities for the versions a site reveals, and scoring them with CVSS.
 
 ## Key concepts (my words)
 
@@ -564,6 +564,47 @@ uid=0(root) gid=0(root) groups=0(root)
 | An upload check that read only the Content-Type header let a `.php` file through, and the server ran it | The client writes that header; check extensions and contents on the server and store uploads where scripts cannot run |
 | `;`, `&&`, a newline and `\|` each added a command after ping; `$( )` ran one inside its argument | Any shell metacharacter works; validating the input as an IP address and quoting it with `escapeshellarg` stopped all of them |
 | An injected command changed what the rest of the developer's pipeline printed | Odd output is often the first sign an injection ran, and some injections print nothing at all |
+
+### Public vulnerabilities and CVSS (section 16)
+
+Section 15 covered bugs in an app's own code. Most sites also run shared code (the web server, a framework, plugins), and when a bug in shared code is disclosed it gets a CVE number such as `CVE-2021-44228`. Anyone still on the affected version is exposed, so a tester reads the versions a target reveals (headers, error pages, page source) and looks each one up in Exploit DB, the Rapid7 database or NVD. Bugs that allow remote code execution come first. Exploit code from the internet gets read before it is run, and only ever runs in a lab.
+
+```mermaid
+flowchart LR
+    A["Versions the target reveals"] --> B["Search CVE and exploit databases"]
+    B --> C{Known exploit for this version?}
+    C -->|yes| D["Check it matches, test in a lab"]
+    C -->|no| E["Look for bugs in the custom code"]
+    B --> F["CVSS score: how severe"]
+```
+
+CVSS gives each vulnerability a 0 to 10 score from two halves: how easy it is to exploit (network or local, complexity, login needed, user click needed) and what it does to confidentiality, integrity and availability. Version 2 and version 3 use different rating bands:
+
+| Rating | CVSS v2 | CVSS v3 |
+|---|---|---|
+| None | | 0.0 |
+| Low | 0.0 to 3.9 | 0.1 to 3.9 |
+| Medium | 4.0 to 6.9 | 4.0 to 6.9 |
+| High | 7.0 to 10.0 | 7.0 to 8.9 |
+| Critical | | 9.0 to 10.0 |
+
+To understand the numbers I wrote a small calculator for the v2 and v3.1 base score formulas in the FIRST specifications. I checked it against scores NVD publishes, then changed one metric at a time on made-up vectors:
+
+```shell-session
+$ python3 cvss.py 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H' 'CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H' 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N' 'AV:N/AC:L/Au:N/C:C/I:C/A:C'
+CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H     ->  9.8 CRITICAL (impact 5.9, exploitability 3.9)
+CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H     ->  7.2 HIGH     (impact 5.9, exploitability 1.2)
+CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N     ->  7.5 HIGH     (impact 3.6, exploitability 3.9)
+AV:N/AC:L/Au:N/C:C/I:C/A:C                       -> 10.0 HIGH     (impact 10.0, exploitability 10.0)
+```
+
+| What the run showed | Lesson |
+|---|---|
+| Requiring an admin login dropped a 9.8 to 7.2 | Exploitability counts as much as damage |
+| A read-only data leak still rated High | Confidentiality alone can be severe |
+| The worst possible v2 vector is 10.0 and only "High" | Critical exists only from v3 on, so a score always needs its version |
+| The same CVE often has a different score in v2 and v3, and NVD can list a second score from the vendor | Quote the version and the source with every score |
+| NVD's API returned a metric block my parser did not expect and it crashed | Real data has more shapes than the documentation example |
 
 ## How it connects
 
