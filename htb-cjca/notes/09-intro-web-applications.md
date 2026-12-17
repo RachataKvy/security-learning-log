@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 6 of 17 sections | Foundations | 2026-12-17 |
+| In progress, 7 of 17 sections | Foundations | 2026-12-17 |
 
 ## Sections
 
-What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it.
+What a web application is and how it differs from a static website and from an installed app; how web apps are distributed; why they are such a common target and how one flaw leads to another; hosting layouts from one server to many servers and databases, the three tiers, microservices, serverless, and flaws that come from the design itself; what lives in the front end and the back end, and how common developer habits map to the OWASP Top 10; HTML elements, the page tree and the DOM, and URL encoding; CSS rules, which rule wins, the box model and how CSS can still leak data; what JavaScript does in the browser, what it exposes and why the server must not trust it; finding secrets left in page source, comments, hidden fields and scripts.
 
 ## Key concepts (my words)
 
@@ -272,6 +272,30 @@ $ curl -s -w '[%{http_code}]\n' http://127.0.0.1:8000/admin.html
 | The API key showed up in `app.js` and in the request URL | Anything in front end code belongs to every visitor |
 | Reading `app.js` revealed the API path | Script files map out the back end for a tester |
 | The admin page answered 200 although the link was hidden | Hiding a link is not access control; the server has to check |
+
+### Sensitive data in the front end (section 7)
+
+Everything the browser receives is the user's copy: the HTML, its comments, hidden form fields and every script file. The browser just doesn't draw some of it. Developers leave test logins, notes, old paths and keys in those places, so reading the source of a page is one of the first checks in any web test. View Source (`Ctrl+U`), the developer tools and curl all show it.
+
+I wrote a PHP login page with leftovers planted in it and pulled them out with a ten line script built on Python's HTML parser:
+
+```shell-session
+$ curl -s http://127.0.0.1:8000/login.php | python3 find.py
+HIDDEN INPUT: {'type': 'hidden', 'name': 'debug', 'value': 'true'}
+COMMENT: TODO: delete demo account before go-live: demo / Winter-Example-42
+COMMENT: old reset page: /reset_v1.php
+SCRIPT FILE: /login.js
+```
+
+| What the run showed | Lesson |
+|---|---|
+| `grep '<!--'` printed only the first line of a comment that spanned three lines | A parser or a full read beats a one line grep |
+| Searching for the word "password" missed the leaked login, which the comment called a demo account | Read comments yourself; leaks rarely use the word you search for |
+| A comment inside the PHP code never reached the browser | Only what the server sends can leak this way |
+| The hidden `debug` field travelled with the form | Hidden fields are visible and editable by the user |
+| The script file had its own comment with an override code | Open every script the page loads |
+
+The fix is to strip comments in the build, keep credentials and internal paths out of anything the browser gets, and remove test accounts before going live.
 
 ## How it connects
 
