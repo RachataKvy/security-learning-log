@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 18 of 21 sections | Offensive | 2026-12-18 |
+| Done, all 21 sections | Offensive | 2026-12-18 |
 
 ## Sections
 
-Sections 1 to 18 cover what a penetration test is, the types of test, its benefits, compliance and ethics, how it differs from a vulnerability assessment, how a test is structured and prepared, the skills and methodologies behind it, and seven testing domains (web apps, networks, cloud, physical, social engineering, mobile and reverse engineering). All eighteen are theory; the reverse engineering notes include a small demo I ran on my own program.
+Sections 1 to 21 cover what a penetration test is, the types of test, its benefits, compliance and ethics, how it differs from a vulnerability assessment, how a test is structured and prepared, the skills and methodologies behind it, and seven testing domains (web apps, networks, cloud, physical, social engineering, mobile and reverse engineering). The last three sections are about using the results and working as a tester. All 21 are theory; the reverse engineering notes include a small demo I ran on my own program.
 
 ## Key concepts (my words)
 
@@ -116,9 +116,29 @@ Static analysis reads the file without running it: `file` names the format and C
 
 I tried this on a small login program I wrote myself, with the password compared in the code. `strings` printed the password straight away. Running `strip` removed the function names but left the password text in place, so stripping a binary hides very little. Reading the disassembly also needs the right CPU in mind: my container runs on ARM64, where a function call is written `bl`, so searching for the x86 `call` instruction found nothing.
 
+### Using the results (section 19)
+
+A test ends in a report, and the report is only worth something if the client acts on it. It usually has a short summary for management, a description of the scope and method, and one entry per finding with its severity, evidence, impact and fix. The client then ranks the findings by severity and by what each system means to the business, gives every finding an owner and a deadline, and fixes the cause rather than the single example the tester found. A retest confirms the fixes, and repeated findings point to habits that need changing, such as missing input validation across a whole codebase. The report itself is sensitive, since it lists exactly how to break in.
+
+### A tester's working week (section 20)
+
+Hands on testing is only part of the job. A tester also prepares access and plans before the window opens, keeps detailed notes and screenshots of every step while testing, tells the client contact straight away about anything critical, and spends a large share of the time writing and reviewing the report. Between projects the time goes into learning new techniques and tools.
+
+### The profession (section 21)
+
+| Stage | Typical work |
+|---|---|
+| Junior | Parts of a test under a senior's guidance |
+| Tester or consultant | Full tests, reports and client contact |
+| Senior or lead | Scoping, reviewing other testers' reports, mentoring |
+| Specialist | One area in depth, such as web, cloud, Active Directory, hardware or industrial systems |
+
+Common routes in are IT administration or security operations work, entry level certifications followed by practitioner ones, and a public portfolio of write ups and lab work. Clear writing, ethics and steady learning count as much as technical skill.
+
 ## How it connects
 
 - Builds on [module 9, Introduction to Web Applications](09-intro-web-applications.md): the web bugs from there are among the first things a test looks for.
 - The Linux, Windows, scripting and web modules (4 to 9) are the skills section 10 lists.
+- Next is module 11, Pentest in a Nutshell.
 
 <!-- Rules: no section answers, no copied module text or screenshots, nothing about the exam. -->
