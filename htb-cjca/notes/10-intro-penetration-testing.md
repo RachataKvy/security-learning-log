@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 16 of 21 sections | Offensive | 2026-12-18 |
+| In progress, 17 of 21 sections | Offensive | 2026-12-18 |
 
 ## Sections
 
-Sections 1 to 15 cover what a penetration test is, the types of test, its benefits, compliance and ethics, how it differs from a vulnerability assessment, how a test is structured and prepared, the skills and methodologies behind it, and five testing domains (web apps, networks, cloud, physical and social engineering). All sixteen are theory.
+Sections 1 to 15 cover what a penetration test is, the types of test, its benefits, compliance and ethics, how it differs from a vulnerability assessment, how a test is structured and prepared, the skills and methodologies behind it, and six testing domains (web apps, networks, cloud, physical, social engineering and mobile). All seventeen are theory.
 
 ## Key concepts (my words)
 
@@ -91,6 +91,22 @@ A test of this kind needs explicit sign off in the scope, often from HR and lega
 | Email | A shared document link that asks for a login on a test domain | Clicks, entered passwords, reports to security |
 | Phone | A caller posing as IT asking for a one time code | Whether staff verify the caller |
 | In person | A visitor claiming to be from a contractor | Door and visitor procedures |
+
+### Mobile security testing (section 17)
+
+Mobile testing looks at an Android or iOS app from three sides: what it keeps on the phone, how it talks to its servers, and what the server accepts from it. OWASP publishes a standard for what to check (MASVS) and a guide for how to check it (MASTG), and both are the usual reference in a mobile report.
+
+Static analysis means unpacking the app file and reading it without running it, looking at its permissions, its exposed components and any keys or passwords left in the code. Dynamic analysis means running the app on a rooted test phone or an emulator, watching which files it writes, and sending its traffic through an intercepting proxy. Apps that pin their server certificate block that proxy, so testers on a test device often have to switch pinning off first.
+
+| What gets checked | A common finding |
+|---|---|
+| Data stored on the device | Session tokens saved in a plain text file |
+| Network traffic | The app accepts any certificate |
+| Platform features | An exposed screen another app can open directly |
+| The code itself | Debug builds shipped, or secrets in the package |
+| The backend API | The server trusts a price or user ID sent by the app |
+
+The last row matters most in practice. Whatever the app checks on the phone can be changed by the person holding it, so the real controls have to sit on the server.
 
 ## How it connects
 
