@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 17 of 21 sections | Offensive | 2026-12-18 |
+| In progress, 18 of 21 sections | Offensive | 2026-12-18 |
 
 ## Sections
 
-Sections 1 to 15 cover what a penetration test is, the types of test, its benefits, compliance and ethics, how it differs from a vulnerability assessment, how a test is structured and prepared, the skills and methodologies behind it, and six testing domains (web apps, networks, cloud, physical, social engineering and mobile). All seventeen are theory.
+Sections 1 to 18 cover what a penetration test is, the types of test, its benefits, compliance and ethics, how it differs from a vulnerability assessment, how a test is structured and prepared, the skills and methodologies behind it, and seven testing domains (web apps, networks, cloud, physical, social engineering, mobile and reverse engineering). All eighteen are theory; the reverse engineering notes include a small demo I ran on my own program.
 
 ## Key concepts (my words)
 
@@ -107,6 +107,14 @@ Static analysis means unpacking the app file and reading it without running it, 
 | The backend API | The server trusts a price or user ID sent by the app |
 
 The last row matters most in practice. Whatever the app checks on the phone can be changed by the person holding it, so the real controls have to sit on the server.
+
+### Reverse engineering (section 18)
+
+Reverse engineering is working out what a program does from the compiled file, with no source code. Testers use it on desktop clients, mobile apps, firmware and malware samples, usually to find secrets left in the code, checks that can be skipped, or private protocols.
+
+Static analysis reads the file without running it: `file` names the format and CPU, `strings` lists readable text, and a disassembler or decompiler such as Ghidra turns machine code back into assembly or C like pseudocode. Dynamic analysis runs the program, inside an isolated VM if it is untrusted, under a debugger such as gdb so each step can be watched.
+
+I tried this on a small login program I wrote myself, with the password compared in the code. `strings` printed the password straight away. Running `strip` removed the function names but left the password text in place, so stripping a binary hides very little. Reading the disassembly also needs the right CPU in mind: my container runs on ARM64, where a function call is written `bl`, so searching for the x86 `call` instruction found nothing.
 
 ## How it connects
 
