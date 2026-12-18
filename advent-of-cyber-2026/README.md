@@ -22,6 +22,7 @@ One room a day through December. I also finished all 24 days of the 2025 edition
 | 14 | Malware types, info stealers and password managers | Malware and endpoint security | ✅ [notes](day-14.md) |
 | 15 | Network traffic analysis with Wireshark | Network security | ✅ [notes](day-15.md) |
 | 16 | Tracing an SSH brute-force attack in Linux auth logs | Log analysis | ✅ [notes](day-16.md) |
-| 17 to 24 | | | |
+| 17 | Digital forensics on files with command-line tools | Digital forensics | ✅ [notes](day-17.md) |
+| 18 to 24 | | | |
 
 Page format: [`_template.md`](_template.md)
