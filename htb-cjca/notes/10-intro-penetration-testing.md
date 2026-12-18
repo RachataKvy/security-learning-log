@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 15 of 21 sections | Offensive | 2026-12-18 |
+| In progress, 16 of 21 sections | Offensive | 2026-12-18 |
 
 ## Sections
 
-Sections 1 to 15 cover what a penetration test is, the types of test, its benefits, compliance and ethics, how it differs from a vulnerability assessment, how a test is structured and prepared, the skills and methodologies behind it, and four testing domains (web apps, networks, cloud and physical). All fifteen are theory.
+Sections 1 to 15 cover what a penetration test is, the types of test, its benefits, compliance and ethics, how it differs from a vulnerability assessment, how a test is structured and prepared, the skills and methodologies behind it, and five testing domains (web apps, networks, cloud, physical and social engineering). All sixteen are theory.
 
 ## Key concepts (my words)
 
@@ -79,6 +79,18 @@ A tester needs networking, Linux and Windows, web technologies, scripting, and t
 | Physical | Doors, badges, staff behaviour, discarded documents | Tailgating, weak locks, unlocked screens |
 
 Cloud testing follows the shared responsibility model. The provider secures its platform and the customer secures what they build on it, so a customer's test covers only the customer's own setup, within the provider's published testing policy. Physical testers carry their signed authorisation letter, because a guard or the police may stop them.
+
+### Social engineering (section 16)
+
+Social engineering tests people and processes. The tester tries to get staff to hand over information, passwords or access through email (phishing), phone calls (vishing), text messages (smishing), a made up role (pretexting) or a tempting object such as a USB stick left in the car park. These tricks lean on authority, urgency, fear and the wish to be helpful.
+
+A test of this kind needs explicit sign off in the scope, often from HR and legal as well, because real employees are involved. The usual flow is to gather public information about the company, build a believable story, run the campaign and record who clicked, who handed over details and who reported it. The report gives rates and weak processes, such as a helpdesk that resets passwords without a callback. Naming individual employees helps nobody, and the reported rate matters as much as the click rate, because it shows whether people know where to send a suspicious message.
+
+| Channel | Example lure | What it measures |
+|---|---|---|
+| Email | A shared document link that asks for a login on a test domain | Clicks, entered passwords, reports to security |
+| Phone | A caller posing as IT asking for a one time code | Whether staff verify the caller |
+| In person | A visitor claiming to be from a contractor | Door and visitor procedures |
 
 ## How it connects
 
