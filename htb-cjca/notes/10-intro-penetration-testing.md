@@ -2,18 +2,87 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 0 of 21 sections | Offensive | 2026-12-17 |
+| In progress, 15 of 21 sections | Offensive | 2026-12-18 |
 
 ## Sections
 
-(Filled in as I go.)
+Sections 1 to 15 cover what a penetration test is, the types of test, its benefits, compliance and ethics, how it differs from a vulnerability assessment, how a test is structured and prepared, the skills and methodologies behind it, and four testing domains (web apps, networks, cloud and physical). All fifteen are theory.
 
 ## Key concepts (my words)
 
 All examples on this page run in a throwaway Debian 13 container against small stand-in machines I build there, using `example.com` names and documentation IP ranges. No real host is scanned or contacted.
 
+### What a penetration test is (sections 1 to 3)
+
+A penetration test is an attack on an organisation's systems that the organisation has asked for and signed off. It runs inside an agreed scope and time window and ends with a report of what was found and how to fix it.
+
+Tests are described in two ways. The first is how much the tester knows at the start:
+
+| Type | Tester starts with | Good for |
+|---|---|---|
+| Black box | Almost nothing | Seeing what an outsider can find |
+| Grey box | Some access or documents | A balance of realism and coverage |
+| White box | Full access, code and diagrams | The most coverage per hour |
+
+The second is where the tester starts: from the internet (external) or from inside the network (internal). A test can cover one or more domains: web applications, networks, cloud, physical sites, wireless, mobile apps and people.
+
+### Why organisations test (sections 4 and 5)
+
+A test shows which weaknesses can really be used and what they lead to, which helps a team decide what to fix first. It also checks whether the defenders noticed the attack. Many standards expect regular testing, PCI DSS for card payments being the clearest example. Passing a compliance check is a minimum, so a good scope follows the real risk.
+
+### Ethics and permission (section 6)
+
+The tools are the same ones criminals use. The difference is written permission from someone who has the authority to give it, and staying inside the agreed scope. Client data stays confidential, nothing outside the scope gets touched, and a serious finding is reported straight away. In Thailand, access without permission is an offence under the Computer Crime Act, whatever the intent.
+
+### Penetration test or vulnerability assessment (section 7)
+
+| | Vulnerability assessment | Penetration test |
+|---|---|---|
+| Aim | List known weaknesses | Prove which ones can be exploited and what they give an attacker |
+| Method | Mostly automated scanning | Manual work and chaining weaknesses together |
+| Result | A rated list | An attack story with evidence and business impact |
+
+### How a test runs (sections 8 and 9)
+
+```mermaid
+flowchart LR
+    A[Agree scope and rules] --> B[Reconnaissance]
+    B --> C[Scanning and enumeration]
+    C --> D[Vulnerability analysis]
+    D --> E[Exploitation]
+    E --> F[Post exploitation]
+    F -->|new position| B
+    F --> G[Report]
+```
+
+Nothing technical starts before the paperwork: a contract, a non disclosure agreement, a written scope, rules of engagement (testing hours, banned techniques, what to do if something breaks), a signed authorisation letter, and contacts for emergencies. Systems hosted by third parties may need their own permission.
+
+### Skills and methodologies (sections 10 and 11)
+
+A tester needs networking, Linux and Windows, web technologies, scripting, and the ability to write a clear report, since the report is what the client actually receives. Published methodologies keep tests consistent and complete:
+
+| Framework | Used for |
+|---|---|
+| PTES | A general process from pre engagement to reporting |
+| NIST SP 800-115 | A government guide to planning and running technical tests |
+| OSSTMM | Measurable testing across people, physical, wireless and networks |
+| OWASP Web Security Testing Guide and Top 10 | Web applications |
+| MITRE ATT&CK | Describing real attacker techniques |
+
+### Testing domains (sections 12 to 15)
+
+| Domain | What gets tested | Typical findings |
+|---|---|---|
+| Web applications | Inputs, logins, sessions, access between users, business logic | Injection, broken access control, weak sessions |
+| Networks | Live hosts, open ports, service versions, movement between segments | Old services, weak protocols, reused passwords |
+| Cloud | The customer's own identities, storage, network rules and machines | Public storage, over broad permissions, leaked keys |
+| Physical | Doors, badges, staff behaviour, discarded documents | Tailgating, weak locks, unlocked screens |
+
+Cloud testing follows the shared responsibility model. The provider secures its platform and the customer secures what they build on it, so a customer's test covers only the customer's own setup, within the provider's published testing policy. Physical testers carry their signed authorisation letter, because a guard or the police may stop them.
+
 ## How it connects
 
 - Builds on [module 9, Introduction to Web Applications](09-intro-web-applications.md): the web bugs from there are among the first things a test looks for.
+- The Linux, Windows, scripting and web modules (4 to 9) are the skills section 10 lists.
 
 <!-- Rules: no section answers, no copied module text or screenshots, nothing about the exam. -->
