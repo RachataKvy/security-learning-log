@@ -18,7 +18,7 @@ The Hack The Box Academy job-role path (20 modules), followed by HTB's practical
 | 8 | Web Requests | Foundations | ✅ done | [notes](notes/08-web-requests.md) |
 | 9 | Introduction to Web Applications | Foundations | ✅ done | [notes](notes/09-intro-web-applications.md) |
 | 10 | Introduction to Penetration Testing | Offensive | ✅ done | [notes](notes/10-intro-penetration-testing.md) |
-| 11 | Pentest in a Nutshell | Offensive | 🟡 15 / 24 sections | [notes](notes/11-pentest-in-a-nutshell.md) |
+| 11 | Pentest in a Nutshell | Offensive | 🟡 16 / 24 sections | [notes](notes/11-pentest-in-a-nutshell.md) |
 | 12 | Network Enumeration with Nmap | Offensive |  | |
 | 13 | Footprinting | Offensive |  | |
 | 14 | Hacking WordPress | Offensive |  | |
