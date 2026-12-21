@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 2 of 12 sections | Offensive | 2026-12-21 |
+| In progress, 3 of 12 sections | Offensive | 2026-12-21 |
 
 ## Sections
 
-The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states.
+The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3).
 
 ## Key concepts (my words)
 
@@ -135,6 +135,61 @@ PORT    STATE         SERVICE  REASON
 | The ACK scan marked ports 22 and 80 both `unfiltered` | It only learns whether packets get through, so it maps firewall rules and can't find open ports |
 | UDP 500 came back `open\|filtered` | Many UDP services stay silent on an empty probe, so no reply proves nothing |
 | `--packet-trace` showed the SYN and the SYN-ACK but no reset | The reset comes from the scanner's own kernel, which Nmap doesn't log |
+
+### Host discovery (section 3)
+
+Before scanning ports, find out which addresses actually have a machine behind them. Port scanning every address in a range spends most of its time on empty IPs. `-sn` tells Nmap to stop after this step, `-sL` only lists the targets without sending anything, and `-Pn` skips discovery and treats every address as up.
+
+What Nmap sends depends on who runs it and where the target is:
+
+```mermaid
+flowchart TD
+    A["nmap -sn target"] --> B{"Running as root?"}
+    B -->|"no"| C["TCP connect to 80 and 443"]
+    B -->|"yes"| D{"Same local Ethernet segment?"}
+    D -->|"yes"| E["ARP request"]
+    D -->|"no"| F["ICMP echo, TCP SYN 443, TCP ACK 80, ICMP timestamp"]
+    C --> G{"Any reply?"}
+    E --> G
+    F --> G
+    G -->|"yes"| H["Up"]
+    G -->|"no"| I["Treated as down and skipped, unless -Pn"]
+```
+
+The Nmap book's chapter on host discovery strategies measured how many responsive internet hosts each probe finds. ICMP echo alone found about 62% of them, and combining echo, an ACK to 80, a SYN to 443 and a timestamp request raised that to about 89%. Its advice, in short: mix ICMP with both SYN and ACK probes, include a high port because many firewalls only guard the low ones, pick ports used by different kinds of systems, and accept that every extra probe costs time and adds some false positives.
+
+I built four stand in hosts on one Docker network: a normal one, one that drops ICMP, one that drops every new connection and ICMP, and one address with nothing on it. Real output from Nmap 7.95:
+
+```shell-session
+$ nmap -sn --reason 203.0.113.0/28 | grep "Host is"           # root, same segment
+Host is up, received arp-response
+Host is up, received arp-response
+Host is up, received arp-response
+
+$ nmap -sn --disable-arp-ping --reason 203.0.113.0/28 | grep -E "report|Host is"
+Nmap scan report for 203.0.113.10
+Host is up, received echo-reply ttl 64
+Nmap scan report for 203.0.113.11
+Host is up, received reset ttl 64
+
+$ nmap -p 22,80 --disable-arp-ping 203.0.113.12
+Note: Host seems down. If it is really up, but blocking our ping probes, try -Pn
+$ nmap -Pn -p 22,80 --disable-arp-ping 203.0.113.12
+PORT   STATE    SERVICE
+22/tcp filtered ssh
+80/tcp filtered http
+```
+
+(Trimmed to the four test hosts, .10 to .13. The scans covered the whole /28, so the gateway and the scanner also answered. Hostnames and latency figures removed.)
+
+| Trap from the run | Why |
+|---|---|
+| On the local segment even the host that drops everything showed as up | Root uses ARP there, and ARP sits below IP, so the host's firewall never sees it. Over a VPN to a remote lab you are not on the same segment, so the IP probes apply |
+| An ICMP echo only scan missed the host that blocks ICMP | One probe type is not enough |
+| The ICMP blocking host still came back up, by `reset` | A TCP probe hit a closed port, and a reset proves something is there |
+| A normal port scan of the fully firewalled host printed only "Host seems down" | No discovery probe got an answer, so Nmap never scanned its ports. `-Pn` forces the scan |
+| The scanner's own address and the network gateway showed up in the sweep | They are live addresses in the range too, so leave them out when counting hosts |
+| Saving with `-oA` gives three files (normal, grepable, XML) | The grepable one is easy to turn into a target list for `-iL` |
 
 ## How it connects
 
