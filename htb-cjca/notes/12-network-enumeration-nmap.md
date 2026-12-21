@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 3 of 12 sections | Offensive | 2026-12-21 |
+| In progress, 4 of 12 sections | Offensive | 2026-12-21 |
 
 ## Sections
 
-The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3).
+The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4).
 
 ## Key concepts (my words)
 
@@ -190,6 +190,57 @@ PORT   STATE    SERVICE
 | A normal port scan of the fully firewalled host printed only "Host seems down" | No discovery probe got an answer, so Nmap never scanned its ports. `-Pn` forces the scan |
 | The scanner's own address and the network gateway showed up in the sweep | They are live addresses in the range too, so leave them out when counting hosts |
 | Saving with `-oA` gives three files (normal, grepable, XML) | The grepable one is easy to turn into a target list for `-iL` |
+
+### Host and port scanning (section 4)
+
+With the live hosts known, port scanning asks each one which ports are open, then what runs behind them. Nmap has many scan techniques, and each one reads the replies differently. The table is my summary of the Nmap reference guide's page on scan techniques.
+
+| Scan | Sends | Open | Closed | Filtered | Open\|filtered |
+|---|---|---|---|---|---|
+| `-sS` SYN | SYN | SYN-ACK | RST | No reply after a retry, or an ICMP unreachable | |
+| `-sT` connect | A full connection through the OS | Connected | Refused | Timeout | |
+| `-sU` UDP | UDP packet | Any UDP reply | ICMP port unreachable | Other ICMP unreachable codes | No reply |
+| `-sN` `-sF` `-sX` | No flags, FIN, or FIN+PSH+URG | | RST | ICMP unreachable | No reply |
+| `-sA` ACK | ACK | Never says open. A RST means "unfiltered" whether the port is open or closed. | | No reply | |
+
+Only one TCP scan type runs at a time, but a UDP scan can be added to it. FIN, NULL and Xmas scans rely on RFC 793 behaviour that Windows and many network devices don't follow, so on those systems every port looks closed. UDP is slow because open ports often stay silent and many systems limit how fast they send ICMP errors.
+
+```mermaid
+flowchart TD
+    A["SYN sent to a port"] --> B{"What comes back?"}
+    B -->|"SYN-ACK"| O["open"]
+    B -->|"RST"| C["closed, or a firewall faking a reset"]
+    B -->|"ICMP unreachable"| F1["filtered, answered quickly by a REJECT rule"]
+    B -->|"nothing after a retry"| F2["filtered, slow, a DROP rule"]
+```
+
+To see the firewall cases, I put four rules on a stand in host: DROP on one port, REJECT with an ICMP port unreachable on another, REJECT with a TCP reset on a third, and REJECT with an admin prohibited message on a fourth. Real output from Nmap 7.95:
+
+```shell-session
+$ nmap -p 22,25,80,139,445,3306,8443 --reason 203.0.113.10
+PORT     STATE    SERVICE      REASON
+22/tcp   open     ssh          syn-ack ttl 64
+25/tcp   open     smtp         syn-ack ttl 64
+80/tcp   open     http         syn-ack ttl 64
+139/tcp  closed   netbios-ssn  reset ttl 64
+445/tcp  filtered microsoft-ds port-unreach ttl 64
+3306/tcp filtered mysql        no-response
+8443/tcp filtered https-alt    admin-prohibited ttl 64
+
+$ nmap -sU --top-ports=100 203.0.113.10
+Not shown: 99 closed udp ports (port-unreach)
+161/udp open  snmp
+Nmap done: 1 IP address (1 host up) scanned in 101.16 seconds
+```
+
+| Trap from the run | Why |
+|---|---|
+| The DROP port took about 2 seconds to scan and the REJECT ports about 0.05 seconds | With no answer, Nmap retries and waits. A reject answers at once |
+| Port 139 showed `closed` although a service listened there | The firewall rule sent a TCP reset, which looks exactly like a closed port |
+| The two ICMP rejects gave different reasons, `port-unreach` and `admin-prohibited` | The ICMP code is a hint that a firewall answered and what kind of rule it was |
+| Port 3306 had a listener and still showed `filtered` | A DROP rule hides whatever is behind it |
+| A FIN scan showed the open ports as `open\|filtered` and a closed one as `closed` | Linux follows RFC 793. Windows would answer with resets everywhere |
+| A UDP scan of 100 ports on one host took 101 seconds | Linux sends roughly one ICMP port unreachable per second, and each closed port needed one |
 
 ## How it connects
 
