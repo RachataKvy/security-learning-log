@@ -25,6 +25,7 @@ One room a day through December. I also finished all 24 days of the 2025 edition
 | 17 | Digital forensics on files with command-line tools | Digital forensics | ✅ [notes](day-17.md) |
 | 18 | Living off the land (LOTL) attacks and Windows log investigation | Blue team / log analysis | ✅ [notes](day-18.md) |
 | 19 | Offensive security fundamentals: scope, evidence and safe proof | Red team / penetration testing | ✅ [notes](day-19.md) |
-| 20 to 24 | | | |
+| 20 | Nmap scanning, following clues and port knocking | Network reconnaissance | ✅ [notes](day-20.md) |
+| 21 to 24 | | | |
 
 Page format: [`_template.md`](_template.md)
