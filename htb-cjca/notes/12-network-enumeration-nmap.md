@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 1 of 12 sections | Offensive | 2026-12-21 |
+| In progress, 2 of 12 sections | Offensive | 2026-12-21 |
 
 ## Sections
 
-The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: section 1, what enumeration is and why tools alone are not enough.
+The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states.
 
 ## Key concepts (my words)
 
@@ -64,6 +64,77 @@ The default scan never saw port 4505. A full port scan found it, version detecti
 | `printf ... \| ncat host port` printed nothing | Ncat quits as soon as its piped input ends, before the server answers. Keeping input open for a moment fixes it |
 | `ncat --recv-only` hung until the timeout | It waits for the server to close the connection, which an FTP style service never does on its own |
 | A port with nothing listening showed `closed` | The host replied with a reset. `filtered` would mean no reply at all, usually a firewall |
+
+### Introduction to Nmap (section 2)
+
+Nmap is a free, open source network scanner. It finds which hosts are up, which ports are open, what service and version sits on each port, what OS the host probably runs, and whether a firewall is filtering the traffic. Its scripting engine (NSE, scripts written in Lua) adds deeper checks on top. A command has the shape `nmap <scan types> <options> <target>`, where the target can be an address, a range, a CIDR block or a hostname.
+
+```mermaid
+flowchart LR
+    A["Host discovery"] --> B["Port scanning"]
+    B --> C["Service and version detection"]
+    C --> D["OS detection"]
+    D --> E["Scripting engine"]
+```
+
+Run as root, Nmap defaults to a SYN scan. It sends a SYN, and a SYN-ACK back means open. It never completes the handshake, so it is called half open. Without root it can't craft raw packets, so it falls back to a connect scan, which completes the handshake through the operating system and is more likely to show up in the service's own logs.
+
+```mermaid
+sequenceDiagram
+    participant S as Scanner
+    participant T as Target port
+    S->>T: SYN
+    alt open
+        T-->>S: SYN-ACK
+        S->>T: RST from the scanner's kernel
+    else closed
+        T-->>S: RST
+    else filtered
+        Note over T: dropped, no reply
+    end
+```
+
+| Port state | Meaning |
+|---|---|
+| open | Something accepts connections or answers |
+| closed | Reachable, nothing listening |
+| filtered | No answer, usually a firewall, so Nmap can't tell |
+| unfiltered | Reachable but open or closed is unknown (ACK scan only) |
+| open\|filtered | No reply where an open port might also stay silent (UDP and some odd TCP scans) |
+| closed\|filtered | Closed or filtered (idle scan only) |
+
+To see all of these I set up a stand in host with one open web port, one port with a real listener behind a firewall drop rule, one dropped port with nothing behind it and one plain closed port, plus three UDP ports. Real output from Nmap 7.95, run as root:
+
+```shell-session
+$ nmap -p 22,80,443,8080 --reason 203.0.113.10
+PORT     STATE    SERVICE    REASON
+22/tcp   closed   ssh        reset ttl 64
+80/tcp   open     http       syn-ack ttl 64
+443/tcp  filtered https      no-response
+8080/tcp filtered http-proxy no-response
+
+$ nmap -sA -p 22,80,443,8080 --reason 203.0.113.10
+PORT     STATE      SERVICE    REASON
+22/tcp   unfiltered ssh        reset ttl 64
+80/tcp   unfiltered http       reset ttl 64
+443/tcp  filtered   https      no-response
+8080/tcp filtered   http-proxy no-response
+
+$ nmap -sU -p 161,162,500 --reason 203.0.113.10
+PORT    STATE         SERVICE  REASON
+161/udp open          snmp     udp-response ttl 64
+162/udp closed        snmptrap port-unreach ttl 64
+500/udp open|filtered isakmp   no-response
+```
+
+| Trap from the run | Why |
+|---|---|
+| The same `nmap` command gave `reset` as root and `conn-refused` as a normal user | Root gets a SYN scan, a normal user silently gets a connect scan. `--reason` shows which one ran |
+| `-sS` or `-sU` as a normal user stops with "requires root privileges" | Raw packets need root, so these scans are usually run with `sudo` |
+| Port 443 had a real service and still showed `filtered`, same as the empty port 8080 | A drop rule hides open and closed ports alike |
+| The ACK scan marked ports 22 and 80 both `unfiltered` | It only learns whether packets get through, so it maps firewall rules and can't find open ports |
+| UDP 500 came back `open\|filtered` | Many UDP services stay silent on an empty probe, so no reply proves nothing |
+| `--packet-trace` showed the SYN and the SYN-ACK but no reset | The reset comes from the scanner's own kernel, which Nmap doesn't log |
 
 ## How it connects
 
