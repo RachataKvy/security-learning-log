@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 5 of 12 sections | Offensive | 2026-12-21 |
+| In progress, 6 of 12 sections | Offensive | 2026-12-21 |
 
 ## Sections
 
-The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5).
+The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) and service and version detection (section 6).
 
 ## Key concepts (my words)
 
@@ -276,6 +276,43 @@ $ xsltproc target.xml -o target.html
 | Writing `-oN` to the same file twice kept only the second scan | Nmap overwrites unless you add `--append-output` |
 | `-oA scans/name` failed with "No such file or directory" | Nmap doesn't create folders |
 | The XML pointed to a stylesheet under `/usr/share/nmap` | On a machine without Nmap the browser can't style it. Convert it where Nmap is installed, or scan with `--webxml` |
+
+### Service enumeration (section 6)
+
+Knowing a port is open isn't enough. The exact application and version is what links it to known weaknesses. `-sV` first connects and waits for a greeting, since many services talk first. It matches that against its signature database and sends further probes if nothing matched. When no signature fits, it prints the service name with a `?` and dumps everything it received in an `SF-Port` fingerprint block.
+
+| Option | Meaning |
+|---|---|
+| `-sV` | Version detection on open ports |
+| `--version-intensity 0` to `9` | How many probes to try. The default is 7 |
+| `-v` | Print open ports as they are found |
+| `--stats-every=5s` | Progress and time left on long scans. Pressing Space during a scan also works |
+
+I gave a stand in host an SMTP service with a three line greeting, an SSH service and a custom service Nmap had never seen. Real output from Nmap 7.95, next to what the service actually sent:
+
+```shell-session
+$ nmap -sV -p 25,2222,9999 203.0.113.10
+PORT     STATE SERVICE VERSION
+25/tcp   open  smtp    Postfix smtpd
+2222/tcp open  ssh     OpenSSH 8.2p1 Ubuntu 4ubuntu0.5 (Ubuntu Linux; protocol 2.0)
+9999/tcp open  abyss?
+Service Info: Host: -mail.example.com; OS: Linux; CPE: cpe:/o:linux:linux_kernel
+
+$ ncat -nv 203.0.113.10 25
+Ncat: Connected to 203.0.113.10:25.
+220-mail.example.com ESMTP Postfix (Ubuntu)
+220-Note: nightly backups go to db01.example.com
+220 Ready
+```
+
+| Trap from the run | Why |
+|---|---|
+| `-sV` dropped "(Ubuntu)" and the whole second greeting line | It prints the fields its signature extracts, not the full banner |
+| The hostname came out as `-mail.example.com` | The dash that marks a continued SMTP line leaked into the parsed name |
+| The custom service was labelled `abyss?` | No signature matched, so the name is only a guess from the port number. The real text sat in the fingerprint dump, written as hex escapes such as `\x20` for a space |
+| A packet capture showed two connections to the port for one `-sV` run | One from the SYN scan and one from version detection, which completes a real connection the service can log |
+
+Reading the banner yourself with `ncat`, or capturing the traffic with `tcpdump` while Nmap runs, shows what the summary line leaves out.
 
 ## How it connects
 
