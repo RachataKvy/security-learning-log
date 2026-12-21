@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 7 of 12 sections | Offensive | 2026-12-21 |
+| In progress, 8 of 12 sections | Offensive | 2026-12-21 |
 
 ## Sections
 
-The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) service and version detection (section 6) and the Nmap Scripting Engine (section 7).
+The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) service and version detection (section 6) the Nmap Scripting Engine (section 7) and scan performance (section 8), which finishes the host enumeration chapter.
 
 ## Key concepts (my words)
 
@@ -367,6 +367,40 @@ NSE: failed to initialize the script engine:
 | A user enumeration script reported no accounts | My stand in rejected every name, so the script was right. Checking the server's answers by hand settles it |
 
 Intrusive, brute force, exploit and denial of service scripts belong only in tests where the scope allows them.
+
+### Performance (section 8)
+
+Speed and accuracy pull against each other. Nmap adjusts its timing to the network by itself, and its options let you override that. Timing templates set many values at once. `-T0` and `-T1` exist for slipping past intrusion detection and are extremely slow. `-T2` goes easy on the target. `-T3` is the default. `-T4` suits a fast, reliable network and is what the Nmap book recommends there. `-T5` trades accuracy for speed. Underneath, the main settings are how long to wait for a reply (the RTT timeouts), how many times to resend (`--max-retries`, default 10) and how many packets per second to send (`--min-rate`, `--max-rate`). Time values take `ms`, `s`, `m` or `h` suffixes.
+
+| Template | Max RTT timeout | Max retries | Delay between probes |
+|---|---|---|---|
+| `-T0` paranoid | 5 min | 10 | 5 min |
+| `-T1` sneaky | 15 s | 10 | 15 s |
+| `-T2` polite | 10 s | 10 | 0.4 s |
+| `-T3` normal | 10 s | 10 | none |
+| `-T4` aggressive | 1250 ms | 6 | none |
+| `-T5` insane | 300 ms | 2 | none |
+
+(From Table 6.3 in the Nmap book, trimmed to three rows.)
+
+I slowed a stand in host's link to 100 ms of delay with 5% packet loss and scanned ports 1 to 10000, where six were open, with different settings. Real results from Nmap 7.95:
+
+| Options | Open ports found | Time |
+|---|---|---|
+| default | 6 of 6 | 150 s |
+| `-T4` | 6 of 6 | 96 s |
+| `-T5` | 6 of 6 | 91 s |
+| `--min-rate 300` | 6 of 6 | 35 s |
+| `--min-rate 5000` | 6 of 6 | 2.6 s |
+| `-T4 --max-retries 0` | 6 of 6 | 8.5 s |
+| RTT timeout fixed at 50 ms | 6 of 6 | 1567 s |
+
+| Trap from the run | Why |
+|---|---|
+| Setting the timeout to 50 ms, below the real 100 ms round trip, made the scan ten times slower than the default | Every reply arrived after Nmap had given up, so it counted as lost and was sent again. Measure the round trip first and keep the timeout well above it |
+| `--min-rate 5000` found everything in under three seconds | Here waiting was the bottleneck, not bandwidth. Over a VPN or a slow link a high rate drops packets, so check against a slower scan |
+| Zero retries still found all six ports | With six ports and 5% loss the odds were good this time. Across many hosts it will miss some |
+| `-T5` was only a little faster than `-T4` | Both still wait on a slow link. Rate settings made the real difference |
 
 ## How it connects
 
