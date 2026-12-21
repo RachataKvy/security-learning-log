@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 6 of 12 sections | Offensive | 2026-12-21 |
+| In progress, 7 of 12 sections | Offensive | 2026-12-21 |
 
 ## Sections
 
-The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) and service and version detection (section 6).
+The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) service and version detection (section 6) and the Nmap Scripting Engine (section 7).
 
 ## Key concepts (my words)
 
@@ -313,6 +313,60 @@ Ncat: Connected to 203.0.113.10:25.
 | A packet capture showed two connections to the port for one `-sV` run | One from the SYN scan and one from version detection, which completes a real connection the service can log |
 
 Reading the banner yourself with `ncat`, or capturing the traffic with `tcpdump` while Nmap runs, shows what the summary line leaves out.
+
+### Nmap Scripting Engine (section 7)
+
+The scripting engine runs small Lua scripts during a scan to go past ports and versions: reading page titles, listing what a mail server supports, checking for known vulnerabilities, guessing logins. Nmap 7.95 ships 609 of them, and each belongs to one or more categories.
+
+| Category | Scripts in 7.95 | Idea |
+|---|---|---|
+| safe | 348 | Shouldn't crash or overload anything |
+| discovery | 313 | Learn more about the service or network |
+| intrusive | 216 | Could crash a service or look like an attack |
+| default | 126 | What `-sC` runs |
+| vuln | 105 | Checks for specific known vulnerabilities |
+| brute | 75 | Credential guessing |
+| version, broadcast, exploit, auth, external, dos, malware, fuzzer | 3 to 47 each | Narrower jobs. `external` sends data to third party services |
+
+| Command | Runs |
+|---|---|
+| `-sC` | The default category |
+| `--script name` | One script, or a comma separated list |
+| `--script category` | Every script in a category |
+| `--script "http-* and safe"` | A boolean mix of names and categories |
+| `--script-args key=value` | Arguments for a script |
+| `--script-help name` | What a script does and its categories |
+| `-A` | Version detection, OS detection, default scripts and traceroute together |
+
+Against a stand in mail and web server, real output from Nmap 7.95:
+
+```shell-session
+$ nmap --script-help smtp-commands
+smtp-commands
+Categories: default discovery safe
+https://nmap.org/nsedoc/scripts/smtp-commands.html
+  Attempts to use EHLO and HELP to gather the Extended commands supported by an
+  SMTP server.
+
+$ nmap -sC -p 25 203.0.113.10
+PORT   STATE SERVICE
+25/tcp open  smtp
+|_smtp-commands: mail.example.com, PIPELINING, SIZE 10240000, VRFY, ETRN, 8BITMIME
+
+$ nmap --script http-robots -p 80 203.0.113.10
+NSE: failed to initialize the script engine:
+/usr/bin/../share/nmap/nse_main.lua:829: 'http-robots' did not match a category, filename, or directory
+```
+
+| Trap from the run | Why |
+|---|---|
+| The `vuln` category took 521 seconds on just two ports | It runs about a hundred scripts, and some crawl the whole web site. Keep it to chosen ports |
+| `vuln` called the toy web server "LIKELY VULNERABLE" to Slowloris | That check only sees that slow connections stay open. A "likely" result needs checking by hand, and the check itself puts load on the target |
+| A misspelled script name stopped the whole scan | The real script name ends in `.txt`. Check names with `--script-help` or by listing the scripts folder |
+| `-A` guessed the OS as Linux or a MikroTik router | With only two open ports OS detection has little to compare, so it returns a range of guesses |
+| A user enumeration script reported no accounts | My stand in rejected every name, so the script was right. Checking the server's answers by hand settles it |
+
+Intrusive, brute force, exploit and denial of service scripts belong only in tests where the scope allows them.
 
 ## How it connects
 
