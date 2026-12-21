@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 9 of 12 sections | Offensive | 2026-12-21 |
+| In progress, 10 of 12 sections | Offensive | 2026-12-21 |
 
 ## Sections
 
-The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) service and version detection (section 6) the Nmap Scripting Engine (section 7) and scan performance (section 8), which finishes the host enumeration chapter. The last chapter, on security measures, has started with firewalls and IDS/IPS (section 9).
+The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) service and version detection (section 6) the Nmap Scripting Engine (section 7) and scan performance (section 8), which finishes the host enumeration chapter. The last chapter, on security measures, has started with firewalls and IDS/IPS (section 9) and the first of three hands on labs against a protected target (section 10).
 
 ## Key concepts (my words)
 
@@ -440,6 +440,18 @@ PORT    STATE SERVICE REASON
 | 167 ports showed `filtered` though no rule covers them | They were probed while the scanner was blocked, so closed ports looked filtered |
 | The open ports were still found | The block lasted a minute and Nmap's retries reached them afterwards |
 | The target logged the scanner's address, three blocks and over a thousand dropped packets | A fast scan is loud, and the defender can see exactly who sent it |
+
+### Firewall and IDS/IPS lab, easy (section 10)
+
+The first of three hands on labs against a target behind a firewall and an IDS/IPS. What I took from it is a habit more than a trick. Against a watched host, every extra probe is a chance to raise an alert or get blocked, so the quiet approach wins:
+
+| Habit | Why |
+|---|---|
+| Decide what you need to learn before scanning | One question usually needs one or two ports, not a thousand |
+| Skip steps that add packets without adding answers | Host discovery and DNS lookups can be turned off when you already know the target |
+| Prefer information the services give away over noisy guessing | Version strings and banners often say more than OS fingerprinting, at a fraction of the traffic |
+| Use `--reason` | It tells you whether an answer came from the service or from the firewall |
+| Go slower and narrower the moment results turn odd | Sudden `filtered` ports or silence usually mean you were blocked (section 9) |
 
 ## How it connects
 
