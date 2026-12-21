@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 10 of 12 sections | Offensive | 2026-12-21 |
+| In progress, 11 of 12 sections | Offensive | 2026-12-21 |
 
 ## Sections
 
-The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) service and version detection (section 6) the Nmap Scripting Engine (section 7) and scan performance (section 8), which finishes the host enumeration chapter. The last chapter, on security measures, has started with firewalls and IDS/IPS (section 9) and the first of three hands on labs against a protected target (section 10).
+The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) service and version detection (section 6) the Nmap Scripting Engine (section 7) and scan performance (section 8), which finishes the host enumeration chapter. The last chapter, on security measures, has started with firewalls and IDS/IPS (section 9) and the first two of three hands on labs against a protected target (sections 10 and 11).
 
 ## Key concepts (my words)
 
@@ -452,6 +452,18 @@ The first of three hands on labs against a target behind a firewall and an IDS/I
 | Prefer information the services give away over noisy guessing | Version strings and banners often say more than OS fingerprinting, at a fraction of the traffic |
 | Use `--reason` | It tells you whether an answer came from the service or from the firewall |
 | Go slower and narrower the moment results turn odd | Sudden `filtered` ports or silence usually mean you were blocked (section 9) |
+
+### Firewall and IDS/IPS lab, medium (section 11)
+
+The second lab. The takeaway is that the transport protocol is part of the question. A service you can't find may just be answering on a protocol you didn't scan.
+
+| Point | Why it matters |
+|---|---|
+| Most scans default to TCP | A service that lives on UDP looks closed or filtered to a TCP scan, so it seems absent |
+| Pick the protocol the service actually uses | Some common services are UDP first, and need a UDP scan before anything else works |
+| Version detection carries protocol aware probes | Once you scan the right port and protocol, it can read details a bare port scan never shows |
+| Firewalls often trust traffic by its source port | Choosing a source port a firewall expects can let a probe through a filter, which is the chapter's recurring idea |
+| Keep it to one port on a watched target | The same quiet habit as the easy lab |
 
 ## How it connects
 
