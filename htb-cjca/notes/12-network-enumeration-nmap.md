@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 11 of 12 sections | Offensive | 2026-12-21 |
+| Done, all 12 sections | Offensive | 2026-12-21 |
 
 ## Sections
 
-The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) service and version detection (section 6) the Nmap Scripting Engine (section 7) and scan performance (section 8), which finishes the host enumeration chapter. The last chapter, on security measures, has started with firewalls and IDS/IPS (section 9) and the first two of three hands on labs against a protected target (sections 10 and 11).
+The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) service and version detection (section 6) the Nmap Scripting Engine (section 7) and scan performance (section 8), which finishes the host enumeration chapter. The last chapter, on security measures, has started with firewalls and IDS/IPS (section 9) and all three hands on labs against a protected target (sections 10 to 12). Module complete.
 
 ## Key concepts (my words)
 
@@ -464,6 +464,26 @@ The second lab. The takeaway is that the transport protocol is part of the quest
 | Version detection carries protocol aware probes | Once you scan the right port and protocol, it can read details a bare port scan never shows |
 | Firewalls often trust traffic by its source port | Choosing a source port a firewall expects can let a probe through a filter, which is the chapter's recurring idea |
 | Keep it to one port on a watched target | The same quiet habit as the easy lab |
+
+### Firewall and IDS/IPS lab, hard (section 12)
+
+The last lab pulls the whole chapter together: read the version of a service the firewall is hiding. The chain of reasoning was the lesson.
+
+| Step | What it showed |
+|---|---|
+| A service sat on an unusual high port, found with a full scan | Don't assume the common ports are the whole picture |
+| Version detection reported the port open but printed no version | The handshake finished, yet the firewall dropped the data that carries the version. That points at a source based filter, not a scan setting |
+| The firewall allowed traffic only from a particular trusted source port | Found by watching the port flip between filtered and open as the source port changed |
+| Connecting from that source port failed with "address already in use" | This was a problem on my own machine, not the target: a local DNS resolver already held that port |
+| Binding the connection's source to my VPN interface address solved it | Using a free local address for the same source port sidestepped the resolver, with nothing stopped |
+
+The takeaways worth keeping:
+
+- An open port with no version from a version scan is a sign the data is filtered even when the handshake is not. Think about the source port, not the scan type.
+- You find a trusted source port by watching the port state change as you vary it.
+- A bind error that says "address already in use" is about your own host. Listing what holds the port, then binding your source to a different local address, is a clean way around a loopback only service.
+
+This was section 12, the last one, so the Network Enumeration with Nmap module is complete.
 
 ## How it connects
 
