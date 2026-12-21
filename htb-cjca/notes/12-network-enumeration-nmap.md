@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 4 of 12 sections | Offensive | 2026-12-21 |
+| In progress, 5 of 12 sections | Offensive | 2026-12-21 |
 
 ## Sections
 
-The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4).
+The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5).
 
 ## Key concepts (my words)
 
@@ -241,6 +241,41 @@ Nmap done: 1 IP address (1 host up) scanned in 101.16 seconds
 | Port 3306 had a listener and still showed `filtered` | A DROP rule hides whatever is behind it |
 | A FIN scan showed the open ports as `open\|filtered` and a closed one as `closed` | Linux follows RFC 793. Windows would answer with resets everywhere |
 | A UDP scan of 100 ports on one host took 101 seconds | Linux sends roughly one ICMP port unreachable per second, and each closed port needed one |
+
+### Saving the results (section 5)
+
+Every scan is worth saving. The results go into the report, they can be compared with a later scan, and a long scan shouldn't have to run twice.
+
+| Option | Format | Good for |
+|---|---|---|
+| `-oN file` | Normal, the same as the screen | Reading and pasting into notes |
+| `-oG file` | Grepable, one line per host | Quick `grep` and `cut` work |
+| `-oX file` | XML | Other tools, and HTML reports |
+| `-oA name` | All three at once, as `name.nmap`, `name.gnmap` and `name.xml` | A good default on every scan |
+
+```mermaid
+flowchart LR
+    A["nmap -oA name"] --> N["name.nmap, to read"]
+    A --> G["name.gnmap, to grep"]
+    A --> X["name.xml"]
+    X --> H["xsltproc turns it into an HTML report"]
+```
+
+On a stand in host with four open ports and one dropped port, a full scan with `-oA` gave three files. The grepable one puts every port of a host on a single line, so pulling the open ports into a list for the next scan takes one pipeline:
+
+```shell-session
+$ grep -oE "[0-9]+/open" target.gnmap | cut -d/ -f1 | paste -sd,
+22,80,8080,40000
+$ xsltproc target.xml -o target.html
+```
+
+| Trap from the run | Why |
+|---|---|
+| The HTML report listed four ports while the scan found five | The report hides filtered and closed ports until you click the toggle above the table |
+| A plain `sort` put 8080 after 40000 | It compares text, so `sort -n` is needed for port numbers |
+| Writing `-oN` to the same file twice kept only the second scan | Nmap overwrites unless you add `--append-output` |
+| `-oA scans/name` failed with "No such file or directory" | Nmap doesn't create folders |
+| The XML pointed to a stylesheet under `/usr/share/nmap` | On a machine without Nmap the browser can't style it. Convert it where Nmap is installed, or scan with `--webxml` |
 
 ## How it connects
 
