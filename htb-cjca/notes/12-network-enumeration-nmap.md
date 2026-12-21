@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 8 of 12 sections | Offensive | 2026-12-21 |
+| In progress, 9 of 12 sections | Offensive | 2026-12-21 |
 
 ## Sections
 
-The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) service and version detection (section 6) the Nmap Scripting Engine (section 7) and scan performance (section 8), which finishes the host enumeration chapter.
+The module has three chapters: an introduction to Nmap, host enumeration, and getting past security measures such as firewalls and intrusion detection. Done so far: the introduction chapter (sections 1 and 2), covering what enumeration is, why tools alone are not enough, what Nmap does, SYN versus connect scans and the six port states. Host enumeration has started with host discovery (section 3) and port scanning techniques (section 4) and saving results in Nmap's output formats (section 5) service and version detection (section 6) the Nmap Scripting Engine (section 7) and scan performance (section 8), which finishes the host enumeration chapter. The last chapter, on security measures, has started with firewalls and IDS/IPS (section 9).
 
 ## Key concepts (my words)
 
@@ -401,6 +401,45 @@ I slowed a stand in host's link to 100 ms of delay with 5% packet loss and scann
 | `--min-rate 5000` found everything in under three seconds | Here waiting was the bottleneck, not bandwidth. Over a VPN or a slow link a high rate drops packets, so check against a slower scan |
 | Zero retries still found all six ports | With six ports and 5% loss the odds were good this time. Across many hosts it will miss some |
 | `-T5` was only a little faster than `-T4` | Both still wait on a slow link. Rate settings made the real difference |
+
+### Firewall and IDS/IPS evasion (section 9)
+
+A firewall decides which packets pass. An intrusion detection system (IDS) watches traffic and raises alerts on patterns such as scans. An intrusion prevention system (IPS) sits in the path and acts on them, usually by blocking the source address. The first job in a test is to recognise which of these sits in front of a host, because each one changes how the results should be read.
+
+| What the scan shows | Likely cause |
+|---|---|
+| `closed` with a reset | Reachable, nothing listening |
+| `filtered` with no response | A rule drops the packet |
+| `filtered` with an ICMP unreachable | A rule rejects the packet, and the ICMP code hints at which kind |
+| SYN scan `filtered` but ACK scan `unfiltered` | A stateful firewall that blocks new connections only |
+| Open ports turning `filtered` part way through, or the host going silent | An IPS has blocked your address |
+
+Nmap's reference guide also documents options for testing whether filters and detection really work, such as fragmenting probes, adding decoy sources, choosing the source port and padding packets. They belong only in tests whose rules of engagement allow them. Often the client wants their detection tested, and being caught is then a finding worth reporting.
+
+I built a simple IPS on a stand in host with iptables: any address opening more than 15 new connections within 10 seconds is logged and blocked for a minute. Real output from Nmap 7.95:
+
+```shell-session
+$ nmap -p 22,80,443 203.0.113.10
+PORT    STATE SERVICE
+22/tcp  open  ssh
+80/tcp  open  http
+443/tcp open  https
+
+$ nmap -p 1-1000 --reason 203.0.113.10
+Not shown: 830 closed tcp ports (reset), 167 filtered tcp ports (no-response)
+PORT    STATE SERVICE REASON
+22/tcp  open  ssh     syn-ack ttl 64
+80/tcp  open  http    syn-ack ttl 64
+443/tcp open  https   syn-ack ttl 64
+```
+
+| What the run showed | Why |
+|---|---|
+| Three ports went through untouched | A short, targeted scan stays under a rate based threshold |
+| The 1000 port scan took over five minutes instead of a few seconds | After each block every probe was dropped, and Nmap kept retrying and waiting |
+| 167 ports showed `filtered` though no rule covers them | They were probed while the scanner was blocked, so closed ports looked filtered |
+| The open ports were still found | The block lasted a minute and Nmap's retries reached them afterwards |
+| The target logged the scanner's address, three blocks and over a thousand dropped packets | A fast scan is loud, and the defender can see exactly who sent it |
 
 ## How it connects
 
