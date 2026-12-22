@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 4 of 21 sections | Offensive | 2026-12-22 |
+| In progress, 5 of 21 sections | Offensive | 2026-12-22 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, domain information (section 3) and cloud resources (section 4).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5).
 
 ## Key concepts (my words)
 
@@ -96,6 +96,24 @@ flowchart LR
 From my own run, sorting a made-up `example.com` host list by provider: newer S3 addresses carry the region (`name.s3.eu-west-1.amazonaws.com`), so a pattern for only the older form missed half the S3 names. GCP addresses keep the bucket name in the path, so DNS alone doesn't reveal it. A CDN such as CloudFront often sits in front of an S3 bucket, while a hosted shop on a SaaS platform is a third party and out of scope.
 
 Finding a bucket is passive, but downloading what is in it means touching someone else's data. On a real test that needs the client to confirm the bucket is theirs and in scope.
+
+### Staff (section 5)
+
+A company's employees publish a lot about its infrastructure without meaning any harm. Job adverts have to name the stack being hired for, profiles on professional networks list skills, tools and certifications, and developers share code publicly. All of it can be read without touching the company's systems.
+
+| Source | What it tends to show |
+|---|---|
+| Job adverts | Languages, frameworks, databases, cloud platform, single sign-on, VPN vendor, now and then a version number |
+| Employee profiles | Roles and team sizes, which security products the team runs (a gateway layer finding), who the admins are |
+| Public code | Real configuration files, internal hostnames, and sometimes secrets that were committed by mistake |
+
+I tried it on made-up data in a Debian container. A seven line job advert I wrote for a fictional company named 21 technologies, including the VPN vendor, the single sign-on provider and one version number for a legacy app server. In a throwaway git repo, a settings file with a hard-coded key was fixed in a later commit to read from environment variables. The current file looked clean, but `git log -p` and `git grep` across all commits still showed the old key and an internal database hostname, and the commit metadata showed the author's name and email format.
+
+| Lesson | Detail |
+|---|---|
+| Deleting a secret is not removing it | Every clone carries the full history. A leaked secret has to be rotated |
+| Versions are rare but valuable | When an advert mentions one, check it against known vulnerabilities |
+| Keep it about the company | Collect only what the test needs. Contacting staff is social engineering and needs its own scope, and personal data falls under privacy law (PDPA in Thailand) |
 
 ## Tools I got comfortable with
 
