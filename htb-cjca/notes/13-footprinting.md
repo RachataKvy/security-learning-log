@@ -38,7 +38,7 @@ flowchart TD
     C -. new host or domain found .-> A
 ```
 
-The first two layers are infrastructure based enumeration and the rest are host based, which is how the module's chapters are ordered. The same idea appears in PTES (intelligence gathering), NIST SP 800-115 (target identification and analysis) and MITRE ATT&CK's Reconnaissance tactic.
+The layers come in three pairs. The outer two (what is exposed and what guards the edge) are infrastructure based enumeration, mostly done from outside with public sources. The middle two (the services and what they do) are host based enumeration, done by talking to each service, and most of this module lives there. The inner two (users and rights, then the OS itself) are OS based enumeration, which needs access to the machine first and overlaps with privilege escalation. The same idea appears in PTES (intelligence gathering), NIST SP 800-115 (target identification and analysis) and MITRE ATT&CK's Reconnaissance tactic.
 
 ## Tools I got comfortable with
 
