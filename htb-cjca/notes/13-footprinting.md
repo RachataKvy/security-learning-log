@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 6 of 21 sections | Offensive | 2026-12-22 |
+| In progress, 7 of 21 sections | Offensive | 2026-12-22 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP (section 6).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP and SMB (sections 6 and 7).
 
 ## Key concepts (my words)
 
@@ -152,6 +152,35 @@ I ran vsftpd 3.0.5 in a Debian container with weak settings on purpose:
 | The passive reply ended in `156,65` | The port is 156 × 256 + 65 = 40001 |
 
 TFTP is a separate, simpler protocol on UDP 69 with no login and no directory listing, suited only to trusted local networks.
+
+### SMB (section 7)
+
+SMB is the protocol Windows uses to share files and printers, on TCP 445 and the older TCP 139. Samba provides it on Linux. A null session is a connection with an empty username and password, and a server that accepts one may reveal its shares, users, domain and folder paths.
+
+| Tool | Good for |
+|---|---|
+| `nmap -sV -sC` | Telling Samba from Windows and checking message signing |
+| `smbmap` | Listing shares together with the access I have to each |
+| `smbclient` | Browsing and copying files. `-c` runs commands without an interactive session |
+| `rpcclient` | Asking the server about itself, its domain, users and shares. `-c` takes several queries separated by semicolons |
+
+```mermaid
+flowchart LR
+    A[Null session accepted?] -- yes --> B[Shares and permissions]
+    A -- yes --> C[Domain, users, paths]
+    A -- no --> D[Need credentials]
+    B --> E[Files that guests can read or write]
+```
+
+I ran Samba in a Debian container with weak settings on purpose:
+
+| What I saw | Lesson |
+|---|---|
+| A share with `browseable = no` was missing from every listing but opened when I asked for it by name | Hidden is not protected |
+| Paths came back in Windows style (`C:\srv\...`) from a Linux server | Convert them before using them |
+| nmap reported only the major version of Samba | That is too vague to match against known vulnerabilities |
+| A listed share refused to open | Seeing a share and reading it are separate permissions |
+| Setting `restrict anonymous = 2` and `map to guest = Never` made the same queries fail with access denied | Two settings stopped the null session queries I had used |
 
 ## Tools I got comfortable with
 
