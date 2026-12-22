@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 7 of 21 sections | Offensive | 2026-12-22 |
+| In progress, 8 of 21 sections | Offensive | 2026-12-22 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP and SMB (sections 6 and 7).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB and NFS (sections 6 to 8).
 
 ## Key concepts (my words)
 
@@ -181,6 +181,41 @@ I ran Samba in a Debian container with weak settings on purpose:
 | nmap reported only the major version of Samba | That is too vague to match against known vulnerabilities |
 | A listed share refused to open | Seeing a share and reading it are separate permissions |
 | Setting `restrict anonymous = 2` and `map to guest = Never` made the same queries fail with access denied | Two settings stopped the null session queries I had used |
+
+### NFS (section 8)
+
+NFS is the Linux and Unix way to share folders over a network. A shared folder is called an export, and a client mounts it so that it looks like a local folder. Version 4 needs only port 2049. Version 3 also uses port 111 to tell clients where its helper services are.
+
+With the common default setting there is no password. The server checks the client's IP address and then trusts the user number (UID) that the client sends.
+
+| Export option | Effect |
+|---|---|
+| `ro` / `rw` | Read only, or read and write |
+| `root_squash` | Root on the client becomes an unprivileged user. This is the default |
+| `no_root_squash` | Root on the client stays root on the share |
+| `sec=krb5p` | Uses Kerberos logins and encryption |
+
+```mermaid
+flowchart LR
+    A[Client IP allowed?] -- no --> B[Mount refused]
+    A -- yes --> C[Server reads the UID sent by the client]
+    C --> D{UID 0 and root_squash?}
+    D -- yes --> E[Treated as nobody]
+    D -- no --> F[Treated as that UID]
+```
+
+I ran an NFS server and a client in two Debian containers:
+
+| What I saw | Lesson |
+|---|---|
+| Root was refused on a private folder, but a local user created with the owner's UID could read it | `root_squash` limits root only. It does not prove who the user is |
+| Mounting the server's root over version 4 showed every export I was allowed to use | One mount can replace several |
+| With version 4 only and port 111 closed, `showmount` failed but mounting still worked | A failed `showmount` does not mean nothing is shared |
+| `showmount` also listed an export meant for one other address | The list reveals which machines are trusted |
+| With `no_root_squash`, a file stayed owned by root and kept its SUID bit | This setting can turn a small foothold into root access |
+| Opening files hung just after a server restart | Version 4 waits through a grace period, 90 seconds by default |
+
+To defend it: export to single addresses, use `ro` where possible, avoid `no_root_squash`, use Kerberos, and keep the ports off the internet.
 
 ## Tools I got comfortable with
 
