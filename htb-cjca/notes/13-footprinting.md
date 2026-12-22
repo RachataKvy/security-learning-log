@@ -20,7 +20,8 @@ Enumeration means collecting everything you can about a target: hosts, domains, 
 |---|---|
 | Look past the first result | An open port is only the start. Behind it are versions, settings, users and links to other systems |
 | Note what is missing | A filtered port, a host that should answer and doesn't, or a service with no banner is information too |
-| Stuck means not enough enumeration | Go back a step and ask the service more before reaching for an exploit |
+| Ask the same questions every time | For each thing I find: why is it there, what does it tell me about the setup, and how could I use it. Then the same for each thing I expected and didn't find: why is it hidden, and what does the gap suggest |
+| Stuck means a gap in understanding | Usually the missing piece is how the technology works. Go back, read up on the service and ask it more before reaching for an exploit |
 | Passive before active | Public sources (search engines, certificate logs, DNS, the company site) can't be seen by the target. Scans and service queries can, so they need scope and permission |
 
 ### Enumeration methodology (section 2)
