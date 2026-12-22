@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 8 of 21 sections | Offensive | 2026-12-22 |
+| In progress, 9 of 21 sections | Offensive | 2026-12-22 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB and NFS (sections 6 to 8).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS and DNS (sections 6 to 9).
 
 ## Key concepts (my words)
 
