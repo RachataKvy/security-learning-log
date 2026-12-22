@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 5 of 21 sections | Offensive | 2026-12-22 |
+| In progress, 6 of 21 sections | Offensive | 2026-12-22 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP (section 6).
 
 ## Key concepts (my words)
 
@@ -114,6 +114,44 @@ I tried it on made-up data in a Debian container. A seven line job advert I wrot
 | Deleting a secret is not removing it | Every clone carries the full history. A leaked secret has to be rotated |
 | Versions are rare but valuable | When an advert mentions one, check it against known vulnerabilities |
 | Keep it about the company | Collect only what the test needs. Contacting staff is social engineering and needs its own scope, and personal data falls under privacy law (PDPA in Thailand) |
+
+### FTP (section 6)
+
+FTP moves files over TCP and is old enough that its basic form encrypts nothing, passwords included. It uses two connections. The control channel on port 21 carries commands and numeric replies, and a separate data channel opens for each listing or file.
+
+| Mode | Who opens the data connection | Effect |
+|---|---|---|
+| Active | The server connects back to the client | Often blocked by the client's firewall or NAT |
+| Passive | The client connects to a high port the server announces | Works through most client firewalls |
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as FTP server
+    C->>S: control connection, port 21
+    S-->>C: 220 and a banner
+    C->>S: login
+    S-->>C: 230 accepted or 530 refused
+    C->>S: PASV
+    S-->>C: 227 with an address and port
+    C->>S: data connection to that port
+    S-->>C: listing or file
+```
+
+Server settings decide how exposed it is. In vsftpd the ones to review first are `anonymous_enable` (login without an account), `anon_upload_enable` (strangers can write files) and `chroot_local_user` (keeps users inside their own folder).
+
+I ran vsftpd 3.0.5 in a Debian container with weak settings on purpose:
+
+| What I saw | Lesson |
+|---|---|
+| I replaced the banner with my own text, and the server's status reply still gave the exact version | Hiding the banner doesn't hide the version, and a banner is only text an admin typed |
+| A recursive listing returned just the top level, without an error | vsftpd ignores the option by default, so a short listing can mislead |
+| Files starting with a dot were missing from a normal listing | Ask for all files |
+| Uploads worked in one folder and failed in another | Folder permissions still apply after the server setting allows writing |
+| A username and password were readable in a packet capture | Use SFTP or FTPS for anything that matters |
+| The passive reply ended in `156,65` | The port is 156 × 256 + 65 = 40001 |
+
+TFTP is a separate, simpler protocol on UDP 69 with no login and no directory listing, suited only to trusted local networks.
 
 ## Tools I got comfortable with
 
