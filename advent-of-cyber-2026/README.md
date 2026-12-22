@@ -26,6 +26,7 @@ One room a day through December. I also finished all 24 days of the 2025 edition
 | 18 | Living off the land (LOTL) attacks and Windows log investigation | Blue team / log analysis | ✅ [notes](day-18.md) |
 | 19 | Offensive security fundamentals: scope, evidence and safe proof | Red team / penetration testing | ✅ [notes](day-19.md) |
 | 20 | Nmap scanning, following clues and port knocking | Network reconnaissance | ✅ [notes](day-20.md) |
-| 21 to 24 | | | |
+| 21 | Linux privilege escalation (PwnKit, Baron Samedit, sudo chroot) | Privilege escalation | ✅ [notes](day-21.md) |
+| 22 to 24 | | | |
 
 Page format: [`_template.md`](_template.md)
