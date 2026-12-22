@@ -217,6 +217,32 @@ I ran an NFS server and a client in two Debian containers:
 
 To defend it: export to single addresses, use `ro` where possible, avoid `no_root_squash`, use Kerberos, and keep the ports off the internet.
 
+### DNS (section 9)
+
+DNS turns names into addresses. A server is in charge of one or more zones, and a zone can hand part of its names to a child zone with its own settings. Port 53 is used over UDP for normal questions and over TCP for zone transfers.
+
+A zone transfer (AXFR) copies a whole zone to a second name server. When a server allows it for anyone, one request reveals every name and address in that zone.
+
+```mermaid
+flowchart LR
+    A[Ask for the name servers] --> B[Try a zone transfer]
+    B -- allowed --> C[List of names]
+    C --> D[Try each child zone too]
+    B -- refused --> E[Guess names from a wordlist]
+    D -- refused --> E
+```
+
+I ran BIND in a Debian container with three `example.com` zones, one of them closed to transfers:
+
+| What I saw | Lesson |
+|---|---|
+| The parent zone listed its child zones but none of the hosts inside them | Each child zone has to be asked separately |
+| Two zones allowed the transfer and the third refused, on the same server | The setting is per zone, so test them all |
+| The closed zone still answered questions about single names | A wordlist can find hosts that a transfer won't show |
+| A short wordlist missed a host that a longer one found | An empty result can be the fault of the list |
+| Leaving out the server address gave no answer | For internal names, the question has to go to the right server |
+| `allow-transfer { none; }` stopped the transfer | In practice, allow only the second name server |
+
 ## Tools I got comfortable with
 
 - Filled in as the module goes.
