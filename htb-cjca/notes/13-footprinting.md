@@ -2,15 +2,42 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 0 of 21 sections | Offensive | 2026-12-21 |
+| In progress, 2 of 21 sections | Offensive | 2026-12-22 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Nothing done yet.
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology.
 
 ## Key concepts (my words)
 
 Any example on this page runs against throwaway services I build in local Debian containers, using `example.com` names and documentation IP ranges (203.0.113.0/24). No real host is contacted, and nothing here solves a section.
+
+### Enumeration principles (section 1)
+
+Enumeration means collecting everything you can about a target: hosts, domains, services, versions, users and settings. Footprinting is doing that carefully, one service at a time. The goal is to understand what each system is for and how the parts connect, because that points to the likely mistake faster than trying exploits at random.
+
+| Habit | Why |
+|---|---|
+| Look past the first result | An open port is only the start. Behind it are versions, settings, users and links to other systems |
+| Note what is missing | A filtered port, a host that should answer and doesn't, or a service with no banner is information too |
+| Stuck means not enough enumeration | Go back a step and ask the service more before reaching for an exploit |
+| Passive before active | Public sources (search engines, certificate logs, DNS, the company site) can't be seen by the target. Scans and service queries can, so they need scope and permission |
+
+### Enumeration methodology (section 2)
+
+A methodology is a fixed order of steps, so every test covers the same ground and someone else could repeat it. Footprinting works from the outside in, roughly in these layers:
+
+```mermaid
+flowchart TD
+    A[What the company exposes on the internet<br/>domains, IP ranges, cloud] --> B[What filters the edge<br/>firewall, WAF, VPN]
+    B --> C[Services on each host<br/>ports, versions, banners]
+    C --> D[What the services do with data]
+    D --> E[Users, groups and rights]
+    E --> F[The host's own OS and configuration]
+    C -. new host or domain found .-> A
+```
+
+The first two layers are infrastructure based enumeration and the rest are host based, which is how the module's chapters are ordered. The same idea appears in PTES (intelligence gathering), NIST SP 800-115 (target identification and analysis) and MITRE ATT&CK's Reconnaissance tactic.
 
 ## Tools I got comfortable with
 
