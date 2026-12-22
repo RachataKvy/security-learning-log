@@ -20,7 +20,7 @@ The Hack The Box Academy job-role path (20 modules), followed by HTB's practical
 | 10 | Introduction to Penetration Testing | Offensive | ✅ done | [notes](notes/10-intro-penetration-testing.md) |
 | 11 | Pentest in a Nutshell | Offensive | ✅ done | [notes](notes/11-pentest-in-a-nutshell.md) |
 | 12 | Network Enumeration with Nmap | Offensive | ✅ 12 / 12 sections | [notes](notes/12-network-enumeration-nmap.md) |
-| 13 | Footprinting | Offensive | 🟡 3 / 21 sections | [notes](notes/13-footprinting.md) |
+| 13 | Footprinting | Offensive | 🟡 4 / 21 sections | [notes](notes/13-footprinting.md) |
 | 14 | Hacking WordPress | Offensive |  | |
 | 15 | Using the Metasploit Framework | Offensive |  | |
 | 16 | Intro to Network Traffic Analysis | Defensive |  | |

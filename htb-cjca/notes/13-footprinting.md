@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 3 of 21 sections | Offensive | 2026-12-22 |
+| In progress, 4 of 21 sections | Offensive | 2026-12-22 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and domain information (section 3).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, domain information (section 3) and cloud resources (section 4).
 
 ## Key concepts (my words)
 
@@ -72,6 +72,30 @@ I practised on a made-up certificate log and a local DNS server for `example.com
 | Expired certificates | Hosts whose certificates had expired still resolved, so every name needs checking |
 | Shared IPs | Several names on one IP point to virtual hosts, which may each be a different site |
 | `dig ANY` | Returned only the records of the exact name, so `_dmarc.example.com` needed its own query. Many real DNS providers also answer ANY with almost nothing (RFC 8482) |
+
+### Cloud resources (section 4)
+
+Companies keep a lot of files in cloud storage: S3 buckets on AWS, Blob Storage on Azure and Cloud Storage on GCP. The provider secures the platform, but the company sets the permissions, and storage left readable to anyone can be listed and downloaded by anyone. Finding it is still passive work.
+
+| Way to find it | What it is |
+|---|---|
+| The host list from section 3 | Names that point at `s3.amazonaws.com`, `blob.core.windows.net` or `storage.googleapis.com` give the storage name directly |
+| Search engine operators | `inurl:` limits results to URLs containing a word and `intext:` to pages containing one, so pairing the company name with a storage domain finds indexed files in its storage |
+| Domain lookup sites | Show headers, WHOIS, DNS and certificate details for a domain in one place. One of them also reported whether Cloudflare protects the site, which is a gateway layer finding picked up while looking at the outer layer |
+| Open bucket search engines | Index storage that is already open on all three providers and let you filter by file type |
+
+```mermaid
+flowchart LR
+    A[Host list] --> B{Points at a<br/>storage domain?}
+    B -- yes --> C[Storage name]
+    D[Search engine operators] --> C
+    C --> E[Open bucket search engine<br/>which files are exposed]
+    F[Domain lookup site] --> G[Cloudflare in front<br/>note for the gateway layer]
+```
+
+From my own run, sorting a made-up `example.com` host list by provider: newer S3 addresses carry the region (`name.s3.eu-west-1.amazonaws.com`), so a pattern for only the older form missed half the S3 names. GCP addresses keep the bucket name in the path, so DNS alone doesn't reveal it. A CDN such as CloudFront often sits in front of an S3 bucket, while a hosted shop on a SaaS platform is a third party and out of scope.
+
+Finding a bucket is passive, but downloading what is in it means touching someone else's data. On a real test that needs the client to confirm the bucket is theirs and in scope.
 
 ## Tools I got comfortable with
 
