@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 12 of 21 sections | Offensive | 2026-12-23 |
+| In progress, 13 of 21 sections | Offensive | 2026-12-23 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3 and SNMP (sections 6 to 12).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3, SNMP and MySQL (sections 6 to 13).
 
 ## Key concepts (my words)
 
@@ -316,6 +316,40 @@ I ran Net-SNMP in a container with a read community and a small script attached:
 | A running process showed its full command line | Monitoring data leaks what the host is doing |
 | An attached script's output was readable over SNMP | A script result can be read with no shell on the box, so don't expose sensitive ones |
 | Versions 1 and 2c send the community in clear text | Prefer v3, and keep 161 off untrusted networks |
+
+### MySQL (section 13)
+
+MySQL is a relational database that listens on TCP port 3306. MariaDB is a fork that uses the same protocol, so the same client talks to both. Websites often keep their users, emails and password hashes in one of them.
+
+A server holds databases, a database holds tables, and a table has columns and rows. Exploring one follows that order:
+
+```mermaid
+flowchart LR
+    A[Server] --> B[Databases]
+    B --> C[Tables]
+    C --> D[Columns]
+    D --> E[Rows]
+```
+
+I ran MySQL 8.4 in a container with a small `library` database and a read-only account that had a weak password:
+
+```sql
+SHOW GRANTS;
+SELECT town FROM library.members WHERE name LIKE '%Niran%';
+```
+
+| What I saw | Lesson |
+|---|---|
+| Nmap read the exact version with no login | The server sends its version in the first packet, so patching matters more than hiding it |
+| An Nmap script listed ten valid usernames, and nine of them didn't exist | Confirm a script's result with a real login |
+| Another script found no empty passwords, although one account had one | It tries only a couple of names, so an empty result covers only those |
+| The client refused a self-signed certificate before it tried the password | A TLS error says nothing about the credentials |
+| A wrong password, an unknown user and a user limited to localhost all got the same error | "Access denied" doesn't tell you which part was wrong |
+| The database list left out what the account had no rights to | A short list may only reflect the account's rights |
+| The read-only account could read a password stored as plain text | Read access is enough for a leak, so applications should store password hashes |
+| The same account was refused when it tried to drop a table | Limited rights reduce the damage from a stolen login |
+
+To protect a server, keep port 3306 on localhost or an internal network, give each application its own account with few rights, and tie that account to a known host.
 
 ## Tools I got comfortable with
 
