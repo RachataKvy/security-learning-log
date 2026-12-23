@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 9 of 21 sections | Offensive | 2026-12-22 |
+| In progress, 10 of 21 sections | Offensive | 2026-12-23 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS and DNS (sections 6 to 9).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS and SMTP (sections 6 to 10).
 
 ## Key concepts (my words)
 
@@ -242,6 +242,41 @@ I ran BIND in a Debian container with three `example.com` zones, one of them clo
 | A short wordlist missed a host that a longer one found | An empty result can be the fault of the list |
 | Leaving out the server address gave no answer | For internal names, the question has to go to the right server |
 | `allow-transfer { none; }` stopped the transfer | In practice, allow only the second name server |
+
+### SMTP (section 10)
+
+SMTP sends mail, from a user to a server and between servers. Port 25 is for server to server traffic, and 587 and 465 are for users who log in. Reading mail is a separate job for IMAP or POP3.
+
+The first line a server sends is its banner, which may name the software. A server can also give away usernames, because some commands get a different reply for a real user than for an unknown one.
+
+| Reply code | Meaning in RFC 5321 |
+|---|---|
+| 220 | Service ready |
+| 250 | Action completed |
+| 252 | The server can't verify the user, but will accept the message and try to deliver it |
+| 421 | The server is closing the connection |
+| 502 | Command not implemented |
+| 550 | Mailbox unavailable |
+
+```mermaid
+flowchart LR
+    A[Ask about a made-up name] --> C{Same reply?}
+    B[Ask about a likely name] --> C
+    C -- no --> D[The server reveals users]
+    C -- yes --> E[The reply proves nothing]
+```
+
+I ran Postfix in a Debian container with two test users on `example.com`:
+
+| What I saw | Lesson |
+|---|---|
+| Real users got 252 and a made-up name got 550 | The difference between the replies is the evidence |
+| With the server's user check switched off, the made-up name got 252 too | A 252 alone doesn't prove that a user exists |
+| Replies slowed down after 10 wrong names, and the server closed the connection after 20 | A real name late in the list can be missed |
+| An Nmap script reported no accounts while manual checks showed them | Confirm an empty result by hand |
+| With `VRFY` turned off, the recipient check still told real and unknown users apart | Turning off one command doesn't hide the users |
+| The server accepted a message with an invented sender and no login | SMTP doesn't check senders by itself, which is why SPF, DKIM and DMARC exist |
+| Trusting every network turned the server into an open relay | Relay only for known networks or logged-in users |
 
 ## Tools I got comfortable with
 
