@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 14 of 21 sections | Offensive | 2026-12-23 |
+| In progress, 15 of 21 sections | Offensive | 2026-12-23 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3, SNMP, MySQL and MSSQL (sections 6 to 14).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3, SNMP, MySQL, MSSQL and Oracle TNS (sections 6 to 15).
 
 ## Key concepts (my words)
 
@@ -374,6 +374,29 @@ I ran Azure SQL Edge, which uses the SQL Server 2019 engine, in a container with
 | `xp_cmdshell`, which runs system commands, was off even for the admin | Leave it off, because an admin login could otherwise control the whole host |
 
 To protect a server, prefer Windows authentication, disable `sa`, run the service under an account with few rights, and keep port 1433 on the internal network.
+
+### Oracle TNS (section 15)
+
+Oracle databases talk over a network layer called TNS. A client connects to the listener on TCP port 1521, says which database it wants, and the listener passes it on. So reaching an Oracle database takes two steps: find the listener, then find a name it will accept.
+
+A database can be named two ways. A SID names one instance, and a service name names a service the listener publishes. Using the wrong kind gives two different errors, and both of them confirm the listener is running. A modern server wraps a container database around one or more pluggable databases, and the application data sits in a pluggable one.
+
+I ran Oracle Database Free in a container with a low-rights account and tested how it answers:
+
+```sql
+SELECT username FROM all_users WHERE oracle_maintained = 'N';
+```
+
+| What I saw | Lesson |
+|---|---|
+| A wrong service name and a wrong SID gave different errors, both proving the listener was up | An error message can confirm a service exists before any password is tried |
+| Nmap labelled the listener "unauthorized" | That is the listener refusing a remote status query, which is a hardening setting, not a locked database |
+| Nmap's built-in name list missed the real database name | A tool's default wordlist can be out of date, so a current list finds more |
+| The same password failed in the wrong case, but the username worked in any case | Oracle passwords are case-sensitive and unquoted names are not |
+| A locked account returned its own distinct error | Different errors for "wrong password" and "locked" let someone confirm which usernames are real |
+| A normal account could browse the catalog but not the table that holds password hashes | Reading the stored hashes needs a high-privilege role |
+
+To protect it, restrict the listener to local administration, use strong passwords with lockout, remove sample accounts, and keep port 1521 off untrusted networks.
 
 ## Tools I got comfortable with
 
