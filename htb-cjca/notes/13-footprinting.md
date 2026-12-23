@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 11 of 21 sections | Offensive | 2026-12-23 |
+| In progress, 12 of 21 sections | Offensive | 2026-12-23 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP and IMAP/POP3 (sections 6 to 11).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3 and SNMP (sections 6 to 12).
 
 ## Key concepts (my words)
 
@@ -296,6 +296,26 @@ With a valid username and password, a mail client such as curl can list mailboxe
 |---|---|
 | The certificate gave the organisation and hostnames with no login | Read it first on the TLS port |
 | The `O=` field and the `CN=`/SAN fields hold different things | One is the organisation, the others are hostnames |
+
+### SNMP (section 12)
+
+SNMP is used to monitor and manage network devices. Values are named by OIDs, dotted numbers like `1.3.6.1.2.1.1.1.0`, and queries use UDP port 161. Versions 1 and 2c authenticate with a community string that travels in clear text; version 3 adds real logins and encryption.
+
+The community string is effectively a password, and `public` and `private` are common defaults. With a read community, a walk of the tree can reveal the admin contact, the software and version, the hostname, the running processes with their command lines, and even the output of scripts an admin has attached with the `extend` directive.
+
+```
+snmpwalk -v2c -c <community> <server>
+```
+
+I ran Net-SNMP in a container with a read community and a small script attached:
+
+| What I saw | Lesson |
+|---|---|
+| A wrong community returned a timeout, not an error | Silence can mean a wrong string, not a closed port |
+| The contact, version and hostname came straight out of the system branch | Basic device facts need no special access once you have the community |
+| A running process showed its full command line | Monitoring data leaks what the host is doing |
+| An attached script's output was readable over SNMP | A script result can be read with no shell on the box, so don't expose sensitive ones |
+| Versions 1 and 2c send the community in clear text | Prefer v3, and keep 161 off untrusted networks |
 
 ## Tools I got comfortable with
 
