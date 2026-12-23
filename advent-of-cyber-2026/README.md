@@ -27,6 +27,7 @@ One room a day through December. I also finished all 24 days of the 2025 edition
 | 19 | Offensive security fundamentals: scope, evidence and safe proof | Red team / penetration testing | ✅ [notes](day-19.md) |
 | 20 | Nmap scanning, following clues and port knocking | Network reconnaissance | ✅ [notes](day-20.md) |
 | 21 | Linux privilege escalation (PwnKit, Baron Samedit, sudo chroot) | Privilege escalation | ✅ [notes](day-21.md) |
-| 22 to 24 | | | |
+| 22 | Indirect prompt injection | AI security | ✅ [notes](day-22.md) |
+| 23 to 24 | | | |
 
 Page format: [`_template.md`](_template.md)
