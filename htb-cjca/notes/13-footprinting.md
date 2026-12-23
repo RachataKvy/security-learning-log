@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 10 of 21 sections | Offensive | 2026-12-23 |
+| In progress, 11 of 21 sections | Offensive | 2026-12-23 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS and SMTP (sections 6 to 10).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP and IMAP/POP3 (sections 6 to 11).
 
 ## Key concepts (my words)
 
@@ -277,6 +277,25 @@ I ran Postfix in a Debian container with two test users on `example.com`:
 | With `VRFY` turned off, the recipient check still told real and unknown users apart | Turning off one command doesn't hide the users |
 | The server accepted a message with an invented sender and no login | SMTP doesn't check senders by itself, which is why SPF, DKIM and DMARC exist |
 | Trusting every network turned the server into an open relay | Relay only for known networks or logged-in users |
+
+### IMAP and POP3 (section 11)
+
+IMAP and POP3 are for reading mail, the opposite of SMTP. IMAP keeps messages on the server and is used on ports 143 and 993. POP3 usually downloads and removes them, on ports 110 and 995. In each pair the higher port is TLS from the start.
+
+The useful first step needs no login. Connecting to the TLS port shows the server's certificate, and its organisation field and hostnames are readable straight away:
+
+```
+echo | openssl s_client -connect <server>:993 | openssl x509 -noout -subject -ext subjectAltName
+```
+
+I ran this against a self-signed certificate in a container and read back the organisation (`O=`) and the hostnames (`CN=` and the subject alternative names). A certificate is sent before authentication, so this information is exposed to anyone who connects, which is a good reason not to put sensitive internal names in a public certificate.
+
+With a valid username and password, a mail client such as curl can list mailboxes and read messages. Finding those credentials is a separate step and not something this page covers.
+
+| What I saw | Lesson |
+|---|---|
+| The certificate gave the organisation and hostnames with no login | Read it first on the TLS port |
+| The `O=` field and the `CN=`/SAN fields hold different things | One is the organisation, the others are hostnames |
 
 ## Tools I got comfortable with
 
