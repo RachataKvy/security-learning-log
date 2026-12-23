@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 13 of 21 sections | Offensive | 2026-12-23 |
+| In progress, 14 of 21 sections | Offensive | 2026-12-23 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3, SNMP and MySQL (sections 6 to 13).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3, SNMP, MySQL and MSSQL (sections 6 to 14).
 
 ## Key concepts (my words)
 
@@ -350,6 +350,30 @@ SELECT town FROM library.members WHERE name LIKE '%Niran%';
 | The same account was refused when it tried to drop a table | Limited rights reduce the damage from a stolen login |
 
 To protect a server, keep port 3306 on localhost or an internal network, give each application its own account with few rights, and tie that account to a known host.
+
+### MSSQL (section 14)
+
+Microsoft SQL Server is a relational database that listens on TCP port 1433. A helper service on UDP 1434 tells clients which instances are running. It accepts two kinds of account:
+
+| Kind of login | Where the account lives |
+|---|---|
+| Windows authentication | Windows or Active Directory |
+| SQL Server authentication | Inside the database server, such as the built-in `sa` admin |
+
+A client has to use the right mode for the account, so a correct password can still fail. Every server also comes with system databases: `master` for logins and settings, `model` as a template, `msdb` for scheduled jobs and `tempdb` for temporary data.
+
+I ran Azure SQL Edge, which uses the SQL Server 2019 engine, in a container with two databases of my own and a login that could read one of them. It runs on Linux, so I didn't test Windows authentication itself.
+
+| What I saw | Lesson |
+|---|---|
+| The server put its own name in its messages, even when a login failed | A machine name shouldn't give away what the machine is for |
+| Several Nmap scripts crashed while version detection worked | A crashed script says nothing about the target, so use a second tool |
+| The login could see the name of a database it wasn't allowed to open | Database names can leak information too |
+| Double quotes around text gave an "invalid column" error | T-SQL uses single quotes for text |
+| `HOST_NAME()` returned the client's name | Check what a function reports before trusting its result |
+| `xp_cmdshell`, which runs system commands, was off even for the admin | Leave it off, because an admin login could otherwise control the whole host |
+
+To protect a server, prefer Windows authentication, disable `sa`, run the service under an account with few rights, and keep port 1433 on the internal network.
 
 ## Tools I got comfortable with
 
