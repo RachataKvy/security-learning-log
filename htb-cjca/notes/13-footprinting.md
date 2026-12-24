@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 17 of 21 sections | Offensive | 2026-12-24 |
+| In progress, 18 of 21 sections | Offensive | 2026-12-24 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3, SNMP, MySQL, MSSQL, Oracle TNS and IPMI (sections 6 to 16), and the remote management chapter has begun with the Linux protocols SSH, Rsync and the R-services (section 17).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3, SNMP, MySQL, MSSQL, Oracle TNS and IPMI (sections 6 to 16), and the remote management chapter covers the Linux protocols SSH, Rsync and the R-services, and the Windows protocols RDP, WinRM and WMI (sections 17 and 18).
 
 ## Key concepts (my words)
 
@@ -446,6 +446,27 @@ I ran SSH and Rsync in a container and enumerated them with the tools above. I d
 | The R-services packages would not install on current Debian | A protocol dropped from the repos is a warning sign when you still meet it live |
 
 To protect a host, drop the R-services in favour of SSH, use key-based SSH with root login disabled, and require authentication on rsync modules while keeping port 873 on an internal network.
+
+### Windows remote management protocols (section 18)
+
+The Windows counterpart of the previous section. Three services let an administrator manage a Windows host, and let an attacker use it once a credential is in hand.
+
+RDP, the Remote Desktop Protocol, listens on TCP port 3389 and gives a full graphical desktop. Before any login it reveals the hostname, the domain or workgroup and the OS build over NTLM, so a single scripted query returns a useful profile of the machine. Whether it requires Network Level Authentication before the session starts is itself worth recording.
+
+WinRM, Windows Remote Management, listens on TCP 5985 for HTTP and 5986 for HTTPS. It is Microsoft's build of the WS-Management standard and it carries remote PowerShell, so a working login usually means command execution.
+
+WMI, Windows Management Instrumentation, works over RPC starting on TCP port 135. It can read almost any system property and run commands, which is why it is a common way to execute code once credentials are known.
+
+I did not lab this section. These are Windows services with no target to point at, a Windows host cannot be stood up in the Linux container I use, and the client tools must only touch an authorised machine. So it is written from documentation.
+
+| Point | Why it matters |
+|---|---|
+| RDP leaks host, domain and OS build before login | A scan profiles the machine with no credential at all |
+| WinRM carries remote PowerShell | One valid login often turns into full command execution |
+| WMI runs commands over RPC | Code execution that leaves less of an obvious trace than a new service |
+| All three lean on a valid credential | They are low-risk until a password leaks, then high-risk, which is why the weak-credential findings earlier in the module matter |
+
+To protect a host, keep RDP off the internet and behind a VPN with Network Level Authentication on, restrict WinRM and WMI to a management network and to the accounts that need them, prefer WinRM over HTTPS, and watch for logons from unexpected machines.
 
 ## How it connects
 
