@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 16 of 21 sections | Offensive | 2026-12-24 |
+| In progress, 17 of 21 sections | Offensive | 2026-12-24 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3, SNMP, MySQL, MSSQL, Oracle TNS and IPMI (sections 6 to 16).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3, SNMP, MySQL, MSSQL, Oracle TNS and IPMI (sections 6 to 16), and the remote management chapter has begun with the Linux protocols SSH, Rsync and the R-services (section 17).
 
 ## Key concepts (my words)
 
@@ -420,6 +420,32 @@ I did not lab this one. Testing IPMI needs a real BMC, and pointing the tools at
 | Vendor default credentials are common | A known factory account can skip the cracking entirely |
 
 To protect it, put BMCs on a separate management network that users and the internet cannot reach, change the default credentials, use long unique passwords because the hash is crackable, and keep the firmware patched.
+
+### Linux remote management protocols (section 17)
+
+This section grouped three ways to reach a Linux host remotely: SSH, Rsync and the old R-services. They sit at very different points on the safety scale.
+
+SSH listens on TCP port 22 and is encrypted, so the enumeration that helps is reading its version banner and the algorithms it offers. A banner grab returns a line like `SSH-2.0-OpenSSH_10.0 Debian-7`, and a tool such as ssh-audit lists the key exchange, ciphers and MACs and flags the weak or deprecated ones. The distribution suffix on the banner maps to a package version, so the patch level leaks even when someone trims the version number.
+
+Rsync listens on TCP port 873 and copies files by sending only the differences. In daemon mode it publishes named shares called modules. The frequent mistake is a module left readable with no authentication, so anyone can list and download its files, and sometimes write to it. The native client lists modules and then their contents:
+
+```
+rsync -av --list-only rsync://example.com/
+rsync -av --list-only rsync://example.com/<module>/
+```
+
+The R-services (rcp, rsh, rexec, rlogin, on TCP ports 512 to 514) are the 1980s Berkeley remote tools. They send data in clear text and authenticate by trust rather than passwords, through `/etc/hosts.equiv` and a user's `~/.rhosts`. An entry that names a host and user grants access with no password, and a wildcard entry trusts anyone from anywhere. They are rare on a modern network, and a real finding when present.
+
+I ran SSH and Rsync in a container and enumerated them with the tools above. I did not run the R-services, because current Debian no longer ships their packages, so I wrote that part from documentation.
+
+| What I saw | Lesson |
+|---|---|
+| An Nmap script for listing rsync modules returned nothing, while the rsync client listed them | Confirm a service with its native client when a script is silent |
+| The SSH banner carried a distribution and package suffix | Hiding the version number alone does not hide the patch level |
+| The rsync daemon served a module with no login | An anonymous module is a free file listing, and sometimes a free upload |
+| The R-services packages would not install on current Debian | A protocol dropped from the repos is a warning sign when you still meet it live |
+
+To protect a host, drop the R-services in favour of SSH, use key-based SSH with root login disabled, and require authentication on rsync modules while keeping port 873 on an internal network.
 
 ## How it connects
 
