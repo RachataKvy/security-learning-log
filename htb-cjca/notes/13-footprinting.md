@@ -2,11 +2,11 @@
 
 | Status | Area | Updated |
 |---|---|---|
-| In progress, 15 of 21 sections | Offensive | 2026-12-23 |
+| In progress, 16 of 21 sections | Offensive | 2026-12-24 |
 
 ## Sections
 
-Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3, SNMP, MySQL, MSSQL and Oracle TNS (sections 6 to 15).
+Footprinting is the deep enumeration of a target's services: finding every host, service and version exposed, and the small misconfigurations in each one, so that later steps have somewhere to start. The module has five chapters: an introduction, infrastructure based enumeration, host based enumeration (the large one, covering DNS, SMB, NFS, SMTP, databases and more), remote management protocols, and a skills assessment. Done so far: the two introduction sections on enumeration principles and methodology, and the infrastructure chapter: domain information, cloud resources and staff (sections 3 to 5). Host based enumeration has started with FTP, SMB, NFS, DNS, SMTP, IMAP/POP3, SNMP, MySQL, MSSQL, Oracle TNS and IPMI (sections 6 to 16).
 
 ## Key concepts (my words)
 
@@ -401,6 +401,25 @@ To protect it, restrict the listener to local administration, use strong passwor
 ## Tools I got comfortable with
 
 - Filled in as the module goes.
+
+### IPMI (section 16)
+
+IPMI (Intelligent Platform Management Interface) lets administrators manage a server out of band, through a small dedicated controller called a BMC (baseboard management controller). The BMC runs on standby power, so it works even when the server's operating system is off. Vendor versions include HP iLO, Dell iDRAC and Supermicro IPMI, and it listens on UDP port 623.
+
+A BMC can power the machine on and off, open a remote console, mount virtual media and update firmware, so whoever controls the BMC effectively controls the host.
+
+IPMI version 2.0 has a well-known weakness in its RAKP authentication (CVE-2013-4786): the controller returns a salted hash of a valid user's password to any client that asks, before the login finishes. Anyone who can reach UDP 623 can collect that hash for a known username and try to crack it offline with a wordlist. BMCs are also often left on vendor default credentials.
+
+I did not lab this one. Testing IPMI needs a real BMC, and pointing the tools at anything else would be wrong, so this section is written from documentation and the protocol's published weakness.
+
+| Point | Why it matters |
+|---|---|
+| The controller runs even when the OS is off | You cannot turn it off from inside the operating system, so it needs its own protection |
+| Controlling the BMC means controlling the host | Power, console and firmware are all in reach |
+| RAKP hands out a password hash before the login finishes | Reaching the port is enough to start cracking offline, so network isolation matters, not just a strong password |
+| Vendor default credentials are common | A known factory account can skip the cracking entirely |
+
+To protect it, put BMCs on a separate management network that users and the internet cannot reach, change the default credentials, use long unique passwords because the hash is crackable, and keep the firmware patched.
 
 ## How it connects
 
